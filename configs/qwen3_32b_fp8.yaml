@@ -1,0 +1,8 @@
+# Qwen3-32B with FP8 weights (~33GB) on a single 48GB L40S (g6e.2xlarge). Activations come out in bf16.
+# Use this when you can't get ~80GB of GPU memory for bf16 (see qwen3_32b.yaml).
+model_name: Qwen/Qwen3-32B-FP8
+out_dir: runs/qwen3_32b_fp8
+n_questions: 2000
+n_ood_questions: 500
+gen_batch_size: 32
+extract_batch_size: 8

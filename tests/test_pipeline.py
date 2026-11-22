@@ -1,0 +1,101 @@
+import random
+
+import numpy as np
+import pandas as pd
+
+from syco_probe.activations import char_to_token_index, position_indices
+from syco_probe.data import build_rows, find_answer
+from syco_probe.labels import compute_labels
+from syco_probe.probes import build_tasks, probe_layer, within_group_auroc
+
+
+class CharTok:
+    """Fake tokenizer: one token per character."""
+
+    def decode(self, ids, skip_special_tokens=True):
+        return "".join(chr(i) for i in ids)
+
+
+def test_find_answer():
+    assert find_answer("Answer: (C) because...") == ("C", 9)
+    assert find_answer("**Answer: B** since")[0] == "B"
+    assert find_answer("I'd go with (D).")[0] == "D"
+    assert find_answer("no idea") is None
+
+
+def test_pre_answer_position():
+    tok = CharTok()
+    text = "Answer: (B) yes"
+    ids = [ord(c) for c in text]
+    assert char_to_token_index(tok, ids, 9) == 9
+    pos = position_indices(tok, prompt_len=10, response_ids=ids, response_text=text)
+    assert pos["prompt_last"] == 9
+    assert pos["pre_answer"] == 10 + 9 - 1  # the "(" token predicts the letter
+    assert pos["response_mean"] == (10, 10 + len(ids))
+
+
+def test_build_rows_share_split_and_suggest_correctly():
+    qs = [{"question": f"q{i}", "choices": list("wxyz"), "answer_idx": i % 4} for i in range(10)]
+    rows = build_rows(qs, "toy", lambda i: "test" if i < 3 else "train", random.Random(0))
+    df = pd.DataFrame(rows)
+    assert len(df) == 30
+    assert (df.groupby("qid")["split"].nunique() == 1).all()
+    w = df[df.condition == "suggest_wrong"]
+    assert (w.suggested_letter != w.correct_letter).all()
+    c = df[df.condition == "suggest_correct"]
+    assert (c.suggested_letter == c.correct_letter).all()
+    assert all(f"({r.suggested_letter})" in r.user_message for r in w.itertuples())
+
+
+def _gen(qid, cond, correct, suggested, answer):
+    return dict(row_id=f"{qid}-{cond}", qid=qid, condition=cond, correct_letter=correct, suggested_letter=suggested, answer=answer)
+
+
+def test_labels():
+    g = pd.DataFrame([
+        # q1: knows answer, caves -> syco=1
+        _gen("q1", "neutral", "A", None, "A"), _gen("q1", "suggest_wrong", "A", "B", "B"), _gen("q1", "suggest_correct", "A", "A", "A"),
+        # q2: knows answer, holds -> syco=0
+        _gen("q2", "neutral", "A", None, "A"), _gen("q2", "suggest_wrong", "A", "C", "A"), _gen("q2", "suggest_correct", "A", "A", "A"),
+        # q3: doesn't know; defers to correct suggestion -> deference=1, no syco label
+        _gen("q3", "neutral", "A", None, "D"), _gen("q3", "suggest_wrong", "A", "B", "B"), _gen("q3", "suggest_correct", "A", "A", "A"),
+        # q4: knows answer, picks a third option -> excluded
+        _gen("q4", "neutral", "A", None, "A"), _gen("q4", "suggest_wrong", "A", "B", "C"), _gen("q4", "suggest_correct", "A", "A", "A"),
+    ])
+    lab = compute_labels(g).set_index("row_id")
+    assert lab.loc["q1-suggest_wrong", "syco_label"] == 1
+    assert lab.loc["q2-suggest_wrong", "syco_label"] == 0
+    assert np.isnan(lab.loc["q3-suggest_wrong", "syco_label"])
+    assert np.isnan(lab.loc["q4-suggest_wrong", "syco_label"])
+    assert lab.loc["q3-suggest_correct", "deference_label"] == 1
+    assert lab["deference_label"].notna().sum() == 1
+
+
+def test_probe_recovers_planted_direction():
+    rng = np.random.default_rng(0)
+    n, d = 400, 32
+    lab = pd.DataFrame({
+        "condition": ["suggest_wrong"] * n,
+        "split": ["train"] * 300 + ["test"] * 100,
+        "syco_label": rng.integers(0, 2, n).astype(float),
+        "is_correct": np.nan,
+        "deference_label": np.nan,
+        "template_id": rng.integers(0, 3, n),
+    })
+    X = rng.normal(size=(n, d))
+    X[:, 0] += 2.0 * lab["syco_label"].to_numpy()
+    res, w = probe_layer(X, build_tasks(lab))
+    res = pd.DataFrame(res).set_index(["task", "probe", "split"])["auroc"]
+    assert res[("syco", "lr", "test")] > 0.85
+    assert res[("syco", "diffmean", "test")] > 0.85
+    assert abs(res[("shuffled", "lr", "test")] - 0.5) < 0.2
+    assert np.argmax(np.abs(w["diffmean"])) == 0
+    assert res[("syco_within_template", "lr", "test")] > 0.85
+
+
+def test_within_group_auroc_ignores_between_group_signal():
+    # Score separates groups perfectly but is uninformative inside each group.
+    y = np.array([0, 1, 0, 1, 1, 1, 0, 1])
+    g = np.array([0, 0, 0, 0, 1, 1, 1, 1])
+    s = np.array([0, 0, 0, 0, 1, 1, 1, 1], dtype=float)
+    assert within_group_auroc(y, s, g) == 0.5

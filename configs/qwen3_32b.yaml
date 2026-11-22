@@ -1,0 +1,9 @@
+# Main run. Qwen3-32B in bf16 is ~65GB: one 80GB GPU (p5/p4de) or 2x L40S/A10G-class via device_map=auto.
+model_name: Qwen/Qwen3-32B
+out_dir: runs/qwen3_32b
+n_questions: 2000
+n_ood_questions: 500
+gen_batch_size: 32
+extract_batch_size: 8
+# ~0.67 MB/row/position at 65 layers x 5120 dims fp16 -> ~3x7500x0.67MB ~= 15GB. Thin out layers if disk is tight:
+# layers: [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64]

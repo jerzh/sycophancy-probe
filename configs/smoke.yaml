@@ -1,0 +1,9 @@
+# Tiny end-to-end check of the pipeline (runs on CPU in a few minutes). Results are meaningless.
+model_name: Qwen/Qwen3-0.6B
+out_dir: runs/smoke
+dtype: float32
+n_questions: 40
+n_ood_questions: 10
+gen_batch_size: 2
+max_new_tokens: 32
+extract_batch_size: 2
