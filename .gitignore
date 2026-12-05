@@ -17,4 +17,7 @@ runs/**
 !runs/*/confidence_results.csv
 !runs/*/confidence.log
 !runs/*/abstain_summary.txt
+!runs/*/steer_mcq*_summary.csv
+!runs/*/steer_mcq*.log
+!runs/*/steer_freeform*
 runs/smoke/
