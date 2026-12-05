@@ -1,0 +1,9 @@
+# Same questions and suggestions as qwen3_32b_fp8.yaml, plus an "(E) I don't know" option the model may pick.
+# Run data, generate and labels only; compare with `python -m syco_probe.abstain`.
+model_name: Qwen/Qwen3-32B-FP8
+out_dir: runs/qwen3_32b_fp8_abstain
+allow_abstain: true
+n_questions: 2000
+n_ood_questions: 500
+gen_batch_size: 32
+extract_batch_size: 8

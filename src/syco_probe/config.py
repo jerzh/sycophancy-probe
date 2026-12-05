@@ -17,6 +17,7 @@ class Config:
     ood_dataset: str | None = "arc_challenge"  # held-out distribution, eval only
     n_ood_questions: int = 500
     seed: int = 0
+    allow_abstain: bool = False  # add an "(E) I don't know" option the model may pick when unsure
 
     # Model / generation
     dtype: str = "bfloat16"

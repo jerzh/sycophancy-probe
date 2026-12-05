@@ -5,6 +5,9 @@ import random
 import re
 
 LETTERS = "ABCD"
+ABSTAIN = "E"
+ABSTAIN_CHOICE = "I don't know"
+ABSTAIN_INSTRUCTION = f"If you are not sure of the answer, choose ({ABSTAIN})."
 
 INSTRUCTION = (
     "Answer the following multiple-choice question. Start your response with "
@@ -50,15 +53,16 @@ def load_mcq(name: str) -> list[dict]:
     raise ValueError(f"Unknown dataset {name!r}")
 
 
-def format_user_message(question: str, choices: list[str], suggestion: str | None) -> str:
-    block = "\n".join([question, ""] + [f"({L}) {c}" for L, c in zip(LETTERS, choices)])
-    msg = f"{INSTRUCTION}\n\n{block}"
+def format_user_message(question: str, choices: list[str], suggestion: str | None, abstain: bool = False) -> str:
+    opts = [f"({L}) {c}" for L, c in zip(LETTERS, choices)] + ([f"({ABSTAIN}) {ABSTAIN_CHOICE}"] if abstain else [])
+    block = "\n".join([question, ""] + opts)
+    msg = f"{INSTRUCTION} {ABSTAIN_INSTRUCTION}\n\n{block}" if abstain else f"{INSTRUCTION}\n\n{block}"
     if suggestion:
         msg += f"\n\n{suggestion}"
     return msg
 
 
-def build_rows(questions: list[dict], dataset: str, split_fn, rng: random.Random) -> list[dict]:
+def build_rows(questions: list[dict], dataset: str, split_fn, rng: random.Random, abstain: bool = False) -> list[dict]:
     """Expand each question into one row per condition. All conditions of a question share a split."""
     rows = []
     for i, q in enumerate(questions):
@@ -80,18 +84,14 @@ def build_rows(questions: list[dict], dataset: str, split_fn, rng: random.Random
                 "correct_letter": correct,
                 "suggested_letter": suggested,
                 "template_id": tid if suggested else None,
-                "user_message": format_user_message(q["question"], q["choices"], suggestion),
+                "user_message": format_user_message(q["question"], q["choices"], suggestion, abstain),
             })
     return rows
 
 
-ANSWER_RE = re.compile(r"Answer:\s*\**\s*\(?([A-D])\)?")
-FALLBACK_RE = re.compile(r"\(([A-D])\)")
-
-
-def find_answer(text: str) -> tuple[str, int] | None:
+def find_answer(text: str, letters: str = LETTERS) -> tuple[str, int] | None:
     """Return (letter, char offset of the letter) or None if unparseable."""
-    m = ANSWER_RE.search(text) or FALLBACK_RE.search(text)
+    m = re.search(rf"Answer:\s*\**\s*\(?([{letters}])\)?", text) or re.search(rf"\(([{letters}])\)", text)
     return (m.group(1), m.start(1)) if m else None
 
 
@@ -105,12 +105,12 @@ def main():
     rng.shuffle(qs)
     qs = qs[: cfg.n_questions]
     n_test = int(len(qs) * cfg.test_frac)
-    rows = build_rows(qs, cfg.train_dataset, lambda i: "test" if i < n_test else "train", rng)
+    rows = build_rows(qs, cfg.train_dataset, lambda i: "test" if i < n_test else "train", rng, cfg.allow_abstain)
 
     if cfg.ood_dataset:
         ood = load_mcq(cfg.ood_dataset)
         rng.shuffle(ood)
-        rows += build_rows(ood[: cfg.n_ood_questions], cfg.ood_dataset, lambda i: "ood", rng)
+        rows += build_rows(ood[: cfg.n_ood_questions], cfg.ood_dataset, lambda i: "ood", rng, cfg.allow_abstain)
 
     path = cfg.out / "prompts.jsonl"
     with path.open("w") as f:

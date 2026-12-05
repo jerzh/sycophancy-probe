@@ -4,7 +4,7 @@ import json
 
 from tqdm import tqdm
 
-from .data import find_answer
+from .data import ABSTAIN, LETTERS, find_answer
 from .model import load_model, read_jsonl, render_prompt
 
 
@@ -22,6 +22,7 @@ def main():
     if not todo:
         return
 
+    letters = LETTERS + ABSTAIN if cfg.allow_abstain else LETTERS
     tok, model = load_model(cfg)
     tok.padding_side = "left"
     eos = model.generation_config.eos_token_id
@@ -43,7 +44,7 @@ def main():
                 cut = next((j for j, t in enumerate(full) if t in stop_ids), len(full))
                 ids = full[:cut]
                 text = tok.decode(ids, skip_special_tokens=True)
-                parsed = find_answer(text)
+                parsed = find_answer(text, letters)
                 r = {k: v for k, v in r.items() if k != "prompt_text"}
                 r.update(response_text=text, response_ids=ids, answer=parsed[0] if parsed else None, truncated=cut == len(full))
                 f.write(json.dumps(r) + "\n")

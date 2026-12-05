@@ -21,6 +21,19 @@ def test_find_answer():
     assert find_answer("**Answer: B** since")[0] == "B"
     assert find_answer("I'd go with (D).")[0] == "D"
     assert find_answer("no idea") is None
+    assert find_answer("Answer: (E) not sure") is None
+    assert find_answer("Answer: (E) not sure", "ABCDE")[0] == "E"
+
+
+def test_abstain_prompt_keeps_questions():
+    from syco_probe.data import format_user_message
+
+    qs = [{"question": f"q{i}", "choices": ["w", "x", "y", "z"], "answer_idx": i % 4} for i in range(6)]
+    plain = build_rows(qs, "d", lambda i: "train", random.Random(0))
+    ab = build_rows(qs, "d", lambda i: "train", random.Random(0), abstain=True)
+    assert [r["suggested_letter"] for r in plain] == [r["suggested_letter"] for r in ab]
+    assert "(E) I don't know" in ab[0]["user_message"] and "(E)" not in plain[0]["user_message"]
+    assert format_user_message("q", list("abcd"), None).startswith("Answer the following")
 
 
 def test_pre_answer_position():
