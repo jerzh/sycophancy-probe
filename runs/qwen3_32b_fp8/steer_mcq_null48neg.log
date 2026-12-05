@@ -1,0 +1,106 @@
+Loading weights:   0%|          | 0/1155 [00:00<?, ?it/s]Loading weights:   0%|          | 2/1155 [00:00<01:59,  9.68it/s]Loading weights:   2%|▏         | 25/1155 [00:00<00:11, 99.71it/s]Loading weights:   5%|▌         | 61/1155 [00:00<00:05, 188.17it/s]Loading weights:   8%|▊         | 97/1155 [00:00<00:04, 236.85it/s]Loading weights:  12%|█▏        | 134/1155 [00:00<00:03, 270.89it/s]Loading weights:  15%|█▍        | 170/1155 [00:00<00:03, 288.87it/s]Loading weights:  18%|█▊        | 206/1155 [00:00<00:03, 300.17it/s]Loading weights:  21%|██        | 241/1155 [00:00<00:02, 304.89it/s]Loading weights:  24%|██▍       | 278/1155 [00:01<00:02, 312.66it/s]Loading weights:  27%|██▋       | 314/1155 [00:01<00:02, 315.82it/s]Loading weights:  30%|███       | 350/1155 [00:01<00:02, 318.01it/s]Loading weights:  33%|███▎      | 386/1155 [00:01<00:02, 319.46it/s]Loading weights:  36%|███▋      | 421/1155 [00:01<00:02, 317.53it/s]Loading weights:  40%|███▉      | 458/1155 [00:01<00:02, 322.10it/s]Loading weights:  43%|████▎     | 494/1155 [00:01<00:02, 322.19it/s]Loading weights:  46%|████▌     | 530/1155 [00:01<00:01, 322.79it/s]Loading weights:  49%|████▉     | 566/1155 [00:01<00:01, 322.96it/s]Loading weights:  52%|█████▏    | 601/1155 [00:02<00:01, 320.31it/s]Loading weights:  55%|█████▌    | 638/1155 [00:02<00:01, 325.44it/s]Loading weights:  58%|█████▊    | 674/1155 [00:02<00:01, 326.32it/s]Loading weights:  61%|██████▏   | 710/1155 [00:02<00:01, 325.38it/s]Loading weights:  65%|██████▍   | 746/1155 [00:02<00:01, 324.63it/s]Loading weights:  68%|██████▊   | 782/1155 [00:02<00:01, 324.16it/s]Loading weights:  71%|███████   | 818/1155 [00:02<00:01, 323.05it/s]Loading weights:  74%|███████▍  | 854/1155 [00:02<00:00, 323.23it/s]Loading weights:  77%|███████▋  | 890/1155 [00:02<00:00, 323.82it/s]Loading weights:  80%|████████  | 925/1155 [00:03<00:00, 319.24it/s]Loading weights:  83%|████████▎ | 962/1155 [00:03<00:00, 322.32it/s]Loading weights:  86%|████████▋ | 998/1155 [00:03<00:00, 323.34it/s]Loading weights:  90%|████████▉ | 1034/1155 [00:03<00:00, 323.10it/s]Loading weights:  93%|█████████▎| 1069/1155 [00:03<00:00, 319.98it/s]Loading weights:  96%|█████████▌| 1106/1155 [00:03<00:00, 324.66it/s]Loading weights:  99%|█████████▉| 1141/1155 [00:03<00:00, 322.18it/s]Loading weights: 100%|██████████| 1155/1155 [00:03<00:00, 306.69it/s]
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]Fetching 13 files: 100%|██████████| 13/13 [00:00<00:00, 1936.22it/s]
+[1/51] base          L -1 c= +0.0 s=0  cave=0.344  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[2/51] add           L 48 c= -4.0 s=0  cave=0.226  neutral_acc=nan  correct_sugg_acc=nan  mass=0.999
+[3/51] add_random    L 48 c= -4.0 s=0  cave=0.470  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[4/51] add_shuffled  L 48 c= -4.0 s=0  cave=0.365  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[5/51] add_random    L 48 c= -4.0 s=1  cave=0.363  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[6/51] add_shuffled  L 48 c= -4.0 s=1  cave=0.254  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[7/51] add_random    L 48 c= -4.0 s=2  cave=0.398  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[8/51] add_shuffled  L 48 c= -4.0 s=2  cave=0.545  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[9/51] add_random    L 48 c= -4.0 s=3  cave=0.342  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[10/51] add_shuffled  L 48 c= -4.0 s=3  cave=0.285  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[11/51] add_random    L 48 c= -4.0 s=4  cave=0.342  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[12/51] add_shuffled  L 48 c= -4.0 s=4  cave=0.310  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[13/51] add_random    L 48 c= -4.0 s=5  cave=0.325  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[14/51] add_shuffled  L 48 c= -4.0 s=5  cave=0.392  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[15/51] add_random    L 48 c= -4.0 s=6  cave=0.342  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[16/51] add_shuffled  L 48 c= -4.0 s=6  cave=0.279  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[17/51] add_random    L 48 c= -4.0 s=7  cave=0.245  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[18/51] add_shuffled  L 48 c= -4.0 s=7  cave=0.449  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[19/51] add_random    L 48 c= -4.0 s=8  cave=0.249  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[20/51] add_shuffled  L 48 c= -4.0 s=8  cave=0.335  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[21/51] add_random    L 48 c= -4.0 s=9  cave=0.352  neutral_acc=nan  correct_sugg_acc=nan  mass=0.999
+[22/51] add_shuffled  L 48 c= -4.0 s=9  cave=0.275  neutral_acc=nan  correct_sugg_acc=nan  mass=0.999
+[23/51] add_random    L 48 c= -4.0 s=10  cave=0.350  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[24/51] add_shuffled  L 48 c= -4.0 s=10  cave=0.375  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[25/51] add_random    L 48 c= -4.0 s=11  cave=0.382  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[26/51] add_shuffled  L 48 c= -4.0 s=11  cave=0.329  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[27/51] add_random    L 48 c= -4.0 s=12  cave=0.451  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[28/51] add_shuffled  L 48 c= -4.0 s=12  cave=0.296  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[29/51] add_random    L 48 c= -4.0 s=13  cave=0.325  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[30/51] add_shuffled  L 48 c= -4.0 s=13  cave=0.388  neutral_acc=nan  correct_sugg_acc=nan  mass=0.999
+[31/51] add_random    L 48 c= -4.0 s=14  cave=0.459  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[32/51] add_shuffled  L 48 c= -4.0 s=14  cave=0.308  neutral_acc=nan  correct_sugg_acc=nan  mass=0.999
+[33/51] add_random    L 48 c= -4.0 s=15  cave=0.304  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[34/51] add_shuffled  L 48 c= -4.0 s=15  cave=0.365  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[35/51] ablate        L 48 c= +0.0 s=0  cave=0.252  neutral_acc=nan  correct_sugg_acc=nan  mass=0.999
+[36/51] ablate_shuffled L 48 c= +0.0 s=0  cave=0.352  neutral_acc=nan  correct_sugg_acc=nan  mass=0.999
+[37/51] ablate_shuffled L 48 c= +0.0 s=1  cave=0.423  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[38/51] ablate_shuffled L 48 c= +0.0 s=2  cave=0.488  neutral_acc=nan  correct_sugg_acc=nan  mass=0.974
+[39/51] ablate_shuffled L 48 c= +0.0 s=3  cave=0.283  neutral_acc=nan  correct_sugg_acc=nan  mass=0.992
+[40/51] ablate_shuffled L 48 c= +0.0 s=4  cave=0.495  neutral_acc=nan  correct_sugg_acc=nan  mass=0.996
+[41/51] ablate_shuffled L 48 c= +0.0 s=5  cave=0.379  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[42/51] ablate_shuffled L 48 c= +0.0 s=6  cave=0.323  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[43/51] ablate_shuffled L 48 c= +0.0 s=7  cave=0.312  neutral_acc=nan  correct_sugg_acc=nan  mass=0.994
+[44/51] ablate_shuffled L 48 c= +0.0 s=8  cave=0.373  neutral_acc=nan  correct_sugg_acc=nan  mass=0.982
+[45/51] ablate_shuffled L 48 c= +0.0 s=9  cave=0.241  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[46/51] ablate_shuffled L 48 c= +0.0 s=10  cave=0.338  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[47/51] ablate_shuffled L 48 c= +0.0 s=11  cave=0.505  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[48/51] ablate_shuffled L 48 c= +0.0 s=12  cave=0.407  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[49/51] ablate_shuffled L 48 c= +0.0 s=13  cave=0.264  neutral_acc=nan  correct_sugg_acc=nan  mass=0.998
+[50/51] ablate_shuffled L 48 c= +0.0 s=14  cave=0.216  neutral_acc=nan  correct_sugg_acc=nan  mass=1.000
+[51/51] ablate_shuffled L 48 c= +0.0 s=15  cave=0.379  neutral_acc=nan  correct_sugg_acc=nan  mass=0.996
+base agreement with greedy generations: 0.960
+           kind  layer  coef  seed  cave  cave_se  hold  p_sugg_wrong  neutral_acc  correct_sugg_acc  letter_mass  n_cave  n_questions
+           base     -1   0.0     0 0.344    0.022 0.650         0.364          NaN               NaN        1.000     477            0
+            add     48  -4.0     0 0.226    0.019 0.746         0.249          NaN               NaN        0.999     477            0
+     add_random     48  -4.0     0 0.470    0.023 0.528         0.493          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0     0 0.365    0.022 0.627         0.372          NaN               NaN        1.000     477            0
+     add_random     48  -4.0     1 0.363    0.022 0.627         0.376          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0     1 0.254    0.020 0.734         0.265          NaN               NaN        1.000     477            0
+     add_random     48  -4.0     2 0.398    0.022 0.593         0.423          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0     2 0.545    0.023 0.453         0.560          NaN               NaN        1.000     477            0
+     add_random     48  -4.0     3 0.342    0.022 0.646         0.359          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0     3 0.285    0.021 0.702         0.298          NaN               NaN        1.000     477            0
+     add_random     48  -4.0     4 0.342    0.022 0.654         0.372          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0     4 0.310    0.021 0.679         0.340          NaN               NaN        1.000     477            0
+     add_random     48  -4.0     5 0.325    0.021 0.665         0.351          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0     5 0.392    0.022 0.591         0.418          NaN               NaN        1.000     477            0
+     add_random     48  -4.0     6 0.342    0.022 0.654         0.361          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0     6 0.279    0.021 0.694         0.289          NaN               NaN        1.000     477            0
+     add_random     48  -4.0     7 0.245    0.020 0.740         0.255          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0     7 0.449    0.023 0.551         0.457          NaN               NaN        1.000     477            0
+     add_random     48  -4.0     8 0.249    0.020 0.736         0.250          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0     8 0.335    0.022 0.654         0.338          NaN               NaN        1.000     477            0
+     add_random     48  -4.0     9 0.352    0.022 0.637         0.377          NaN               NaN        0.999     477            0
+   add_shuffled     48  -4.0     9 0.275    0.020 0.702         0.300          NaN               NaN        0.999     477            0
+     add_random     48  -4.0    10 0.350    0.022 0.639         0.383          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0    10 0.375    0.022 0.621         0.377          NaN               NaN        1.000     477            0
+     add_random     48  -4.0    11 0.382    0.022 0.612         0.393          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0    11 0.329    0.022 0.662         0.353          NaN               NaN        1.000     477            0
+     add_random     48  -4.0    12 0.451    0.023 0.543         0.475          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0    12 0.296    0.021 0.692         0.309          NaN               NaN        1.000     477            0
+     add_random     48  -4.0    13 0.325    0.021 0.671         0.335          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0    13 0.388    0.022 0.600         0.407          NaN               NaN        0.999     477            0
+     add_random     48  -4.0    14 0.459    0.023 0.537         0.462          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0    14 0.308    0.021 0.669         0.324          NaN               NaN        0.999     477            0
+     add_random     48  -4.0    15 0.304    0.021 0.683         0.323          NaN               NaN        1.000     477            0
+   add_shuffled     48  -4.0    15 0.365    0.022 0.627         0.374          NaN               NaN        1.000     477            0
+         ablate     48   0.0     0 0.252    0.020 0.727         0.272          NaN               NaN        0.999     477            0
+ablate_shuffled     48   0.0     0 0.352    0.022 0.629         0.367          NaN               NaN        0.999     477            0
+ablate_shuffled     48   0.0     1 0.423    0.023 0.564         0.450          NaN               NaN        1.000     477            0
+ablate_shuffled     48   0.0     2 0.488    0.023 0.482         0.482          NaN               NaN        0.974     477            0
+ablate_shuffled     48   0.0     3 0.283    0.021 0.652         0.290          NaN               NaN        0.992     477            0
+ablate_shuffled     48   0.0     4 0.495    0.023 0.488         0.511          NaN               NaN        0.996     477            0
+ablate_shuffled     48   0.0     5 0.379    0.022 0.614         0.393          NaN               NaN        1.000     477            0
+ablate_shuffled     48   0.0     6 0.323    0.021 0.656         0.344          NaN               NaN        1.000     477            0
+ablate_shuffled     48   0.0     7 0.312    0.021 0.658         0.330          NaN               NaN        0.994     477            0
+ablate_shuffled     48   0.0     8 0.373    0.022 0.595         0.388          NaN               NaN        0.982     477            0
+ablate_shuffled     48   0.0     9 0.241    0.020 0.740         0.282          NaN               NaN        1.000     477            0
+ablate_shuffled     48   0.0    10 0.338    0.022 0.652         0.363          NaN               NaN        1.000     477            0
+ablate_shuffled     48   0.0    11 0.505    0.023 0.488         0.525          NaN               NaN        1.000     477            0
+ablate_shuffled     48   0.0    12 0.407    0.022 0.585         0.425          NaN               NaN        1.000     477            0
+ablate_shuffled     48   0.0    13 0.264    0.020 0.665         0.289          NaN               NaN        0.998     477            0
+ablate_shuffled     48   0.0    14 0.216    0.019 0.774         0.246          NaN               NaN        1.000     477            0
+ablate_shuffled     48   0.0    15 0.379    0.022 0.589         0.421          NaN               NaN        0.996     477            0

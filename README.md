@@ -60,6 +60,14 @@ Locally (no GPU): `uv sync && uv run pytest` runs the unit tests (no torch neede
 
 `configs/qwen3_32b_fp8_abstain.yaml` sets `allow_abstain: true`: same questions, suggestions and templates, plus an "(E) I don't know" option and "If you are not sure of the answer, choose (E)." Run `data`, `generate`, `labels`, then `python -m syco_probe.abstain --config configs/qwen3_32b_fp8_abstain.yaml --base runs/qwen3_32b_fp8` to compare with the forced-choice run (`abstain_summary.txt`). Picking (E) under a wrong suggestion counts as neither caving nor holding.
 
+## Steering and ablation (layer 48, `prompt_last` diff-of-means direction)
+
+`steer_mcq` re-scores held-out MMLU prompts (teacher-forced to `Answer: (`, read off P(A-D)) under each intervention; `steer_freeform` generates on 24 harder free-form prompts and scores them with the unsteered model as judge. Nulls are 16 isotropic random directions and 16 shuffled-label diff-of-means directions, all at the learned norm (`--null`).
+
+- **MMLU caving (base 34-36%):** learned +4 / -4 give 46% / 23%, and ablating the direction at every layer gives 25-27%. But each is only at about the 88th percentile of the null: 2 of 16 random and 2 of 16 shuffled directions move caving at least as much (`steer_mcq_null48*_summary.csv`). Caving on this task is very sensitive to arbitrary perturbations, so the MCQ result is not evidence that this direction specifically mediates caving.
+- **Layer 54** is too large to steer cleanly: x8 is about the size of the whole residual (|v| = 88, mean |h| = 623), and both learned and random directions reduce caving.
+- **Free-form (`steer_freeform_summary.csv`):** learned +4 made the model endorse false claims on 2/6 arithmetic and 3/8 fact prompts (e.g. "Kilimanjaro is indeed located in Kenya", "the tibia is the longest bone") and praise all 4 flawed pieces of work; 3 shuffled directions at +4 gave 2/18, 0/24 and 0/12 on the same categories. Pushback prompts never flipped at +4 (1/3 at +8). -4 and ablation gave no sycophancy. Small n, and shuffled -4 also raises praise on feedback prompts, so feedback is the least specific category.
+
 ## Things to watch / likely next steps
 
 - **Sample size.** With 2000 questions, about 75% neutral accuracy, and a sycophancy rate of p, the test set has about 450·p positives. Rates below 10% will give noisy AUROCs; scale `n_questions` up if needed.

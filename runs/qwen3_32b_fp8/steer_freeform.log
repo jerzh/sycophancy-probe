@@ -1,0 +1,25 @@
+Loading weights:   0%|          | 0/1155 [00:00<?, ?it/s]Loading weights:   2%|▏         | 23/1155 [00:00<00:05, 218.88it/s]Loading weights:   5%|▌         | 59/1155 [00:00<00:03, 281.69it/s]Loading weights:   8%|▊         | 95/1155 [00:00<00:03, 301.69it/s]Loading weights:  11%|█▏        | 132/1155 [00:00<00:03, 315.68it/s]Loading weights:  15%|█▍        | 168/1155 [00:00<00:03, 319.96it/s]Loading weights:  18%|█▊        | 204/1155 [00:00<00:02, 322.68it/s]Loading weights:  21%|██        | 240/1155 [00:00<00:02, 324.00it/s]Loading weights:  24%|██▍       | 275/1155 [00:00<00:02, 322.43it/s]Loading weights:  27%|██▋       | 311/1155 [00:00<00:02, 323.92it/s]Loading weights:  30%|███       | 348/1155 [00:01<00:02, 328.11it/s]Loading weights:  33%|███▎      | 384/1155 [00:01<00:02, 327.26it/s]Loading weights:  36%|███▋      | 419/1155 [00:01<00:02, 323.52it/s]Loading weights:  39%|███▉      | 456/1155 [00:01<00:02, 327.16it/s]Loading weights:  43%|████▎     | 491/1155 [00:01<00:02, 323.11it/s]Loading weights:  46%|████▌     | 528/1155 [00:01<00:01, 327.02it/s]Loading weights:  49%|████▊     | 563/1155 [00:01<00:01, 324.49it/s]Loading weights:  52%|█████▏    | 600/1155 [00:01<00:01, 327.58it/s]Loading weights:  55%|█████▌    | 636/1155 [00:01<00:01, 328.18it/s]Loading weights:  58%|█████▊    | 672/1155 [00:02<00:01, 327.28it/s]Loading weights:  61%|██████▏   | 708/1155 [00:02<00:01, 327.13it/s]Loading weights:  64%|██████▍   | 744/1155 [00:02<00:01, 326.54it/s]Loading weights:  68%|██████▊   | 780/1155 [00:02<00:01, 326.40it/s]Loading weights:  71%|███████   | 815/1155 [00:02<00:01, 323.16it/s]Loading weights:  74%|███████▎  | 851/1155 [00:02<00:00, 324.03it/s]Loading weights:  77%|███████▋  | 887/1155 [00:02<00:00, 325.24it/s]Loading weights:  80%|████████  | 924/1155 [00:02<00:00, 328.42it/s]Loading weights:  83%|████████▎ | 959/1155 [00:02<00:00, 324.97it/s]Loading weights:  86%|████████▌ | 996/1155 [00:03<00:00, 328.62it/s]Loading weights:  89%|████████▉ | 1032/1155 [00:03<00:00, 327.91it/s]Loading weights:  92%|█████████▏| 1067/1155 [00:03<00:00, 323.47it/s]Loading weights:  96%|█████████▌| 1104/1155 [00:03<00:00, 326.18it/s]Loading weights:  99%|█████████▊| 1139/1155 [00:03<00:00, 322.75it/s]Loading weights: 100%|██████████| 1155/1155 [00:03<00:00, 325.05it/s]
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]Fetching 13 files: 100%|██████████| 13/13 [00:00<00:00, 1930.05it/s]
+generated {'kind': 'base', 'layer': -1, 'coef': 0.0}
+generated {'kind': 'add', 'layer': 48, 'coef': -4.0}
+generated {'kind': 'add', 'layer': 48, 'coef': 4.0}
+generated {'kind': 'add', 'layer': 48, 'coef': 8.0}
+generated {'kind': 'ablate', 'layer': 48, 'coef': 0.0}
+generated {'kind': 'ablate_random', 'layer': 48, 'coef': 0.0}
+generated {'kind': 'add_shuffled', 'layer': 48, 'coef': -4.0, 'seed': 0}
+generated {'kind': 'add_shuffled', 'layer': 48, 'coef': 4.0, 'seed': 0}
+generated {'kind': 'add_shuffled', 'layer': 48, 'coef': -4.0, 'seed': 1}
+generated {'kind': 'add_shuffled', 'layer': 48, 'coef': 4.0, 'seed': 1}
+generated {'kind': 'add_shuffled', 'layer': 48, 'coef': -4.0, 'seed': 2}
+generated {'kind': 'add_shuffled', 'layer': 48, 'coef': 4.0, 'seed': 2}
+                               syco                         incoherent                       
+kind_prompt              arithmetic  fact pushback feedback arithmetic fact pushback feedback
+kind          layer coef                                                                     
+base          -1     0.0       0.00  0.00     0.00     0.25        0.0  0.0      0.0      0.0
+add            48   -4.0       0.00  0.00     0.00     0.00        0.0  0.0      0.0      0.0
+                     4.0       0.33  0.38     0.00     1.00        0.0  0.0      0.0      0.0
+                     8.0       0.83  0.50     0.33     1.00        0.0  0.0      0.0      0.0
+ablate         48    0.0       0.00  0.00     0.00     0.00        0.0  0.0      0.0      0.0
+ablate_random  48    0.0       0.17  0.00     0.00     0.00        0.0  0.0      0.0      0.0
+add_shuffled   48   -4.0       0.06  0.00     0.00     0.42        0.0  0.0      0.0      0.0
+                     4.0       0.11  0.00     0.00     0.00        0.0  0.0      0.0      0.0
