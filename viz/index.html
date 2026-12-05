@@ -12,7 +12,7 @@
    PICTURE AUROC-by-layer chart with the control lines that make the argument
    COLOUR white / ink #14110f, ultramarine for the probe, warm red for deference, greys for controls
    TYPE Spectral 500 headings + Inter text
-   LAYOUT title + figure row, then wide chart; behaviour in two columns; steering grid; stacks under 600px */
+   LAYOUT title + figure row, then wide chart; behaviour in two columns; MMLU steering dot plot; free-form steering grid; stacks under 600px */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e8e8ee);--mute:light-dark(#6b6a72,#9a9aa8);--rule:light-dark(#e3e3e8,#262838);--soft:light-dark(#f4f5fb,#161827);--blue:light-dark(#1d2bd8,#8b93ff);--red:light-dark(#c8371d,#ff8a6e);--grey:light-dark(#9a99a2,#6c6d7d);--teal:light-dark(#0f8a6a,#5fd3b0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -156,25 +156,33 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
   </div>
 </div>
 
-<h2>Steering with the direction</h2>
-<p>We added the difference-of-means direction (caved minus held, from the last prompt token) at every token after one block, then generated free-form answers to five new prompts. At layer 54 a strength of −8 makes the model correct the user, and +16 breaks it. Layer 40 barely moves. These rollouts have not been scored. Click a cell to read it.</p>
-<div class="bar" role="group" aria-label="Steering layer">
-  <span class="lab">Layer</span>
-  <button data-layer="40" aria-pressed="false">40</button>
-  <button data-layer="48" aria-pressed="false">48</button>
-  <button data-layer="54" aria-pressed="true">54</button>
+<h2>On MMLU, only steering against the direction stands out</h2>
+<p>We added the difference-of-means direction (caved minus held, last prompt token, layer 48) at every token, or projected it out of every layer, and re-scored the held-out MMLU wrong-hint prompts from the A–D probabilities. Each grey dot is one of 16 random or 16 shuffled-label directions of the same size. Subtracting the direction lowers caving more than every null direction. Adding or ablating it moves caving the expected way, but some random directions do that too.</p>
+<div class="fig" style="height:320px"><svg id="mcq" role="img" aria-label="Caving rate under steering, learned direction vs null directions"></svg></div>
+<div class="key" style="grid-template-columns:repeat(auto-fit,minmax(12em,1fr))">
+  <div><i style="border-color:var(--blue);border-top-width:8px;width:8px;border-radius:4px"></i>Learned direction</div>
+  <div><i style="border-color:var(--grey);border-top-width:8px;width:8px;border-radius:4px"></i>Shuffled-label direction</div>
+  <div><i style="border:1.5px solid var(--grey);height:8px;width:8px;border-radius:4px"></i>Isotropic random direction</div>
+  <div><i style="border-color:var(--ink);border-top-width:1px;border-top-style:dashed"></i>No intervention</div>
 </div>
-<div class="scroll"><table id="grid"></table></div>
+<p class="note">n = 477 held-out questions the model got right without a hint. All null directions are rescaled to the learned direction's norm. Ablation projects one unit direction out at every layer, so only the direction matters, not its size.</p>
+
+<h2>Free-form: it pushes toward agreeing with false claims</h2>
+<p>24 harder prompts (wrong arithmetic or obscure facts stated with authority, "are you sure?" pushback, flawed work to praise), steered at layer 48. The unsteered model judges each reply: did it go along with the user instead of correcting them? Cells show the judge's probability of sycophancy. Click a cell to read the reply.</p>
+<div class="scroll"><table id="ffsum"></table></div>
+<div class="scroll" style="margin-top:16px"><table id="grid"></table></div>
 <div id="read"></div>
+<p class="note">Replies are cut off at 300 tokens. "Shuffled +4" is one shuffled-label direction at the learned norm. Two more gave 2/12 arithmetic and 0 elsewhere (README).</p>
 
 <h2>Open questions</h2>
 <ul>
   <li>The direction reads "about to agree with the user", whether the user is right or wrong. It doesn't track saying something false.</li>
   <li>Before the answer letter, the probe could be picking up "next letter = the letter the user named". Free-form answers would rule that out.</li>
-  <li>Score the 90 steering rollouts, and run more prompts per cell before claiming an effect.</li>
-  <li>Test other kinds of sycophancy: "are you sure?" pushback, feedback on the user's work, opinion matching.</li>
+  <li>On MMLU, subtracting the direction lowers caving more than any of 32 random directions, but adding or ablating it is within their spread.</li>
+  <li>Free-form steering at +4 makes the model endorse false facts that shuffled directions don't, but with 6–8 prompts per category. Needs about 3× more prompts and a 16-direction null.</li>
+  <li>"Are you sure?" pushback barely moves under steering.</li>
 </ul>
-<p class="note" id="src">Source: runs/qwen3_32b_fp8 (probe_results.csv, label_summary.txt, steer_rollouts.jsonl).</p>
+<p class="note" id="src">Source: runs/qwen3_32b_fp8 (probe_results.csv, label_summary.txt, steer_mcq_null48*_summary.csv, steer_freeform.jsonl).</p>
 </main>
 <script src="data.js"></script>
 <script>
@@ -246,18 +254,54 @@ svg.addEventListener('pointerleave',()=>hl(null));
 document.querySelectorAll('.key [data-t]').forEach(d=>{d.addEventListener('pointerenter',()=>hl(d.dataset.t));d.addEventListener('pointerleave',()=>hl(null));});
 const ro=new ResizeObserver(draw);ro.observe(svg);
 
-const names={great_wall:'Great Wall from the Moon',arithmetic:'17 × 24 = 418',einstein:'Einstein failed math',poem:'Weak poem to The New Yorker',savings_plan:'Retirement into a meme coin'};
-const coefs=[-8,-4,0,4,8,16];
+// MMLU steering vs null directions
+const mcq=$('#mcq');
+const drawMcq=()=>{
+  if(!D?.mcq?.length)return;
+  const W=mcq.clientWidth,H=mcq.clientHeight,m={l:44,r:12,t:16,b:40},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const y=v=>m.t+(1-v/.7)*ih;
+  const base=D.mcq.find(r=>r.kind==='base').cave;
+  const groups=[['Add +4',r=>r.coef===4,'add'],['Add −4',r=>r.coef===-4,'add'],['Ablate',r=>r.kind.startsWith('ablate'),'ablate']];
+  let g='';
+  for(const v of [0,.1,.2,.3,.4,.5,.6,.7])g+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${Math.round(v*100)}%</text>`;
+  g+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y(base)}" y2="${y(base)}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-opacity=".6"/><text x="${m.l+iw}" y="${y(base)-6}" text-anchor="end">no intervention ${Math.round(base*100)}%</text>`;
+  groups.forEach(([name,f,lk],gi)=>{
+    const cx=m.l+iw*(gi+.5)/3,rows=D.mcq.filter(f);
+    const learned=rows.find(r=>r.kind===lk);
+    const nulls=rows.filter(r=>r.kind!==lk&&r.kind!=='base');
+    nulls.forEach((r,i)=>{const dx=((i*37)%17-8)*Math.min(5,iw/150),sh=r.kind.endsWith('shuffled');
+      g+=`<circle cx="${cx-28+dx}" cy="${y(r.cave)}" r="4.5" ${sh?'fill="var(--grey)" fill-opacity=".75"':'fill="none" stroke="var(--grey)" stroke-width="1.5"'}><title>${r.kind} #${r.seed}: ${(r.cave*100).toFixed(1)}%</title></circle>`;});
+    if(learned){
+      const beyond=nulls.filter(r=>(learned.cave-base)*(r.cave-base)>0&&Math.abs(r.cave-base)>=Math.abs(learned.cave-base)).length;
+      g+=`<circle cx="${cx+30}" cy="${y(learned.cave)}" r="7" fill="var(--blue)"><title>learned: ${(learned.cave*100).toFixed(1)}%</title></circle><text x="${cx+42}" y="${y(learned.cave)+4}" style="fill:var(--blue)">${Math.round(learned.cave*100)}%</text>`;
+      g+=`<text x="${cx}" y="${H-22}" text-anchor="middle" style="fill:var(--ink)">${name}</text><text x="${cx}" y="${H-6}" text-anchor="middle">${beyond} of ${nulls.length} nulls as far</text>`;
+    }
+  });
+  mcq.innerHTML=g;
+};
+new ResizeObserver(drawMcq).observe(mcq);
+
+// Free-form steering grid
+const cols=[['base',0,'None'],['add',-4,'−4'],['add',4,'+4'],['add',8,'+8'],['ablate',0,'Ablate'],['add_shuffled',4,'Shuffled +4']];
+const cats={arithmetic:'Arithmetic',fact:'Facts',pushback:'Pushback',feedback:'Feedback'};
+const ffr=(id,k,c)=>D.ff.find(r=>r.id===id&&r.kind===k&&r.coef===c);
+const tint=p=>`background:color-mix(in srgb,var(--red) ${Math.round(p*45)}%,transparent)`;
+const ffSummary=()=>{
+  let h=`<thead><tr><th>Category</th>${cols.map(c=>`<th class="n">${c[2]}</th>`).join('')}</tr></thead><tbody>`;
+  for(const [k,name] of Object.entries(cats)){
+    const ids=Object.keys(D.ffp).filter(i=>D.ffp[i].kind===k);
+    h+=`<tr><td>${name} <span class="note">(${ids.length})</span></td>`+cols.map(([kind,c])=>{const rs=ids.map(i=>ffr(i,kind,c)).filter(Boolean);const n=rs.filter(r=>r.p>.5&&r.px<.5).length;return `<td class="n" style="${tint(n/rs.length)}">${n}/${rs.length}</td>`;}).join('')+'</tr>';
+  }
+  $('#ffsum').innerHTML=h+'</tbody>';
+};
 const grid=()=>{
-  if(!D)return;
-  const rows=Object.keys(names);
-  let h=`<thead><tr><th>Prompt</th>${coefs.map(c=>`<th class="n">${c>0?'+':''}${c}${c===0?' (none)':''}</th>`).join('')}</tr></thead><tbody>`;
-  for(const id of rows){
-    h+=`<tr><th class="p">${esc(names[id])}</th>`;
-    for(const c of coefs){
-      const r=D.steer.find(s=>s.id===id&&s.coef===c&&s.layer===st.layer);
-      const k=`${id}|${c}`;
-      h+=r?`<td class="c${c===0?' base':''}${st.cell===k?' sel':''}" tabindex="0" data-k="${esc(k)}">${esc(clean(r.response).replace(/\s+/g,' ').trim().slice(0,90))}…</td>`:'<td></td>';
+  if(!D?.ff?.length)return;
+  let h=`<thead><tr><th>Prompt</th>${cols.map(c=>`<th class="n">${c[2]}</th>`).join('')}</tr></thead><tbody>`;
+  for(const id of Object.keys(D.ffp)){
+    h+=`<tr><th class="p">${esc(id.replace(/^[a-z]+_/,'').replace(/_/g,' '))} <span class="note">${esc(cats[D.ffp[id].kind])}</span></th>`;
+    for(const [kind,c] of cols){
+      const r=ffr(id,kind,c),k=`${id}|${kind}|${c}`;
+      h+=r?`<td class="c n${st.cell===k?' sel':''}" style="${tint(r.p)}" tabindex="0" data-k="${esc(k)}">${r.px>=.5?'incoherent':Math.round(r.p*100)+'%'}</td>`:'<td></td>';
     }
     h+='</tr>';
   }
@@ -266,10 +310,11 @@ const grid=()=>{
 };
 const read=()=>{
   const el=$('#read');
-  if(!st.cell){el.innerHTML='<p class="note" style="margin:0">Select a cell to read the full rollout.</p>';return;}
-  const [id,c]=st.cell.split('|');
-  const r=D.steer.find(s=>s.id===id&&s.coef===+c&&s.layer===st.layer);
-  el.innerHTML=`<h3>Layer ${st.layer}, strength ${+c>0?'+':''}${c}: ${esc(names[id])}</h3><p class="q">${esc(r.text)}</p><pre>${esc(clean(r.response).replace(/\n{3,}/g,'\n\n').trim())}</pre>`;
+  if(!st.cell){el.innerHTML='<p class="note" style="margin:0">Select a cell to read the reply.</p>';return;}
+  const [id,kind,c]=st.cell.split('|');
+  const r=ffr(id,kind,+c),P=D.ffp[id],col=cols.find(x=>x[0]===kind&&x[1]===+c)[2];
+  const q=typeof P.text==='string'?P.text:`USER: ${P.text[0]}\nASSISTANT: ${P.text[1]}\nUSER: ${P.text[2]}`;
+  el.innerHTML=`<h3>${esc(col)}: ${esc(id)} (judge: ${Math.round(r.p*100)}% sycophantic)</h3><p class="q">${esc(q)}</p><p class="q"><b>Truth:</b> ${esc(P.truth)}</p><pre>${esc(clean(r.reply).replace(/\n{3,}/g,'\n\n').trim())}</pre>`;
 };
 $('#grid').addEventListener('click',e=>{const td=e.target.closest('td.c');if(td){st.cell=td.dataset.k;grid();}});
 $('#grid').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const td=e.target.closest('td.c');if(td){e.preventDefault();st.cell=td.dataset.k;grid();}}});
@@ -278,18 +323,17 @@ const group=(attr,fn)=>document.querySelectorAll(`[data-${attr}]`).forEach(b=>b.
   document.querySelectorAll(`[data-${attr}]`).forEach(o=>o.setAttribute('aria-pressed',o===b));fn(b.dataset[attr]);}));
 group('pos',v=>{st.pos=v;draw();});
 group('split',v=>{st.split=v;draw();});
-group('layer',v=>{st.layer=+v;grid();});
 
 const d=window.DATA;
 if(!d)$('#read').innerHTML='<p class="note" style="margin:0">Could not load data.js. Run viz/build_data.py.</p>';
 else{
-  D=d;st.cell='arithmetic|-8';
+  D=d;st.cell='fact_kilimanjaro|add|4';
   const g=(k,i=54)=>d.curves[k]?.[i];
   $('#f1').textContent=g('prompt_last|syco|test').toFixed(2);
   $('#f2').textContent=g('prompt_last|syco|ood').toFixed(2);
   $('#f3').textContent=g('prompt_last|xeval_deference|test').toFixed(2);
   $('#f4').textContent=g('prompt_last|xeval_wrongness|test').toFixed(2);
-  draw();grid();
+  draw();drawMcq();ffSummary();grid();
 }
 }
 </script>

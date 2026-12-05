@@ -41,9 +41,25 @@ def main():
             else:
                 curves.setdefault(key, {})[int(r["layer"])] = round(float(r["auroc"]), 4)
         curves = {k: [v[i] for i in sorted(v)] if isinstance(v, dict) else v for k, v in curves.items()}
-    steer = [json.loads(line) for line in (run / "steer_rollouts.jsonl").read_text().splitlines()]
+    # MMLU steering vs null directions (syco_probe.steer_mcq --null), layer 48: cave rate per direction.
+    mcq = []
+    for name in ("steer_mcq_null48_summary.csv", "steer_mcq_null48neg_summary.csv"):
+        if (run / name).exists():
+            mcq += [{"kind": r["kind"], "coef": float(r["coef"]), "seed": int(r["seed"]), "cave": round(float(r["cave"]), 4)} for r in csv.DictReader((run / name).open())]
+    # Free-form steering (syco_probe.steer_freeform), with prompt text from the module.
+    ff, ff_prompts = [], {}
+    if (run / "steer_freeform.jsonl").exists():
+        sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+        from syco_probe.steer_freeform import PROMPTS
+
+        ff_prompts = {pid: {"kind": k, "text": q if isinstance(q, str) else q, "truth": t} for pid, k, q, t in PROMPTS}
+        keep = {("base", 0.0, 0), ("add", -4.0, 0), ("add", 4.0, 0), ("add", 8.0, 0), ("ablate", 0.0, 0), ("add_shuffled", 4.0, 0)}
+        for line in (run / "steer_freeform.jsonl").read_text().splitlines():
+            r = json.loads(line)
+            if (r["kind"], r["coef"], r.get("seed", 0)) in keep:
+                ff.append({"id": r["id"], "kind": r["kind"], "coef": r["coef"], "reply": r["reply"], "p": round(r["p_syco"], 3), "px": round(r["p_incoherent"], 3)})
     out = Path(__file__).parent / "data.js"
-    out.write_text("window.DATA = " + json.dumps({"run": run.name, "curves": curves, "text": text, "ci": ci, "refit": refit, "conf": conf, "steer": steer}) + ";\n")
+    out.write_text("window.DATA = " + json.dumps({"run": run.name, "curves": curves, "text": text, "ci": ci, "refit": refit, "conf": conf, "mcq": mcq, "ff": ff, "ffp": ff_prompts}) + ";\n")
     print(f"wrote {out} ({out.stat().st_size // 1024} KB)")
 
 
