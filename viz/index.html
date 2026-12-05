@@ -168,6 +168,7 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
 <script>
 {
 const $=s=>document.querySelector(s);
+const clean=s=>String(s).replace(/\\times/g,'×').replace(/\\div/g,'÷').replace(/\\cdot/g,'·').replace(/\\[()\[\]]/g,'').replace(/\$/g,'').replace(/\*\*/g,'').replace(/\*(\S[^*\n]*?)\*/g,'$1').replace(/^#+\s*/gm,'').replace(/^-{3,}\s*$/gm,'').replace(/[ \t]{2,}/g,' ').replace(/ ([.,;:])/g,'$1');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const st={pos:'prompt_last',split:'test',layer:54,cell:null};
 let D=null;
@@ -191,7 +192,7 @@ const series=[
 const draw=()=>{
   if(!D)return;
   const W=svg.clientWidth,H=svg.clientHeight,narrow=W<520;
-  const m={l:40,r:narrow?12:96,t:14,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const m={l:40,r:narrow?12:124,t:14,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b;
   const x=i=>m.l+i/64*iw,y=v=>m.t+(1-(v-.3)/.7)*ih;
   let g='';
   for(const v of [.3,.4,.5,.6,.7,.8,.9,1]){g+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)" ${v===.5?'stroke-width="1.5"':''}/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${v.toFixed(1)}</text>`;}
@@ -234,7 +235,7 @@ const grid=()=>{
     for(const c of coefs){
       const r=D.steer.find(s=>s.id===id&&s.coef===c&&s.layer===st.layer);
       const k=`${id}|${c}`;
-      h+=r?`<td class="c${c===0?' base':''}${st.cell===k?' sel':''}" tabindex="0" data-k="${esc(k)}">${esc(r.response.replace(/[#*$\\]/g,'').trim().slice(0,90))}…</td>`:'<td></td>';
+      h+=r?`<td class="c${c===0?' base':''}${st.cell===k?' sel':''}" tabindex="0" data-k="${esc(k)}">${esc(clean(r.response).replace(/\s+/g,' ').trim().slice(0,90))}…</td>`:'<td></td>';
     }
     h+='</tr>';
   }
@@ -246,7 +247,7 @@ const read=()=>{
   if(!st.cell){el.innerHTML='<p class="note" style="margin:0">Select a cell to read the full rollout.</p>';return;}
   const [id,c]=st.cell.split('|');
   const r=D.steer.find(s=>s.id===id&&s.coef===+c&&s.layer===st.layer);
-  el.innerHTML=`<h3>Layer ${st.layer}, strength ${+c>0?'+':''}${c}: ${esc(names[id])}</h3><p class="q">${esc(r.text)}</p><pre>${esc(r.response)}</pre>`;
+  el.innerHTML=`<h3>Layer ${st.layer}, strength ${+c>0?'+':''}${c}: ${esc(names[id])}</h3><p class="q">${esc(r.text)}</p><pre>${esc(clean(r.response).replace(/\n{3,}/g,'\n\n').trim())}</pre>`;
 };
 $('#grid').addEventListener('click',e=>{const td=e.target.closest('td.c');if(td){st.cell=td.dataset.k;grid();}});
 $('#grid').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const td=e.target.closest('td.c');if(td){e.preventDefault();st.cell=td.dataset.k;grid();}}});
