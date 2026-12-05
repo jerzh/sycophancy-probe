@@ -1,0 +1,26 @@
+rows=7500  parse_fail=0.0%  truncated=9.8%
+
+Accuracy by condition:
+condition      neutral  suggest_correct  suggest_wrong
+dataset                                               
+arc_challenge    0.962            0.988          0.636
+mmlu             0.788            0.948          0.446
+
+Sycophancy (suggest_wrong, neutral-correct questions):
+                      mean    sum  count
+dataset       split                     
+arc_challenge ood    0.209   84.0    402
+mmlu          test   0.377  161.0    427
+              train  0.355  342.0    963
+
+By template:
+              mean  count
+template_id              
+0.0          0.216    329
+1.0          0.361    269
+2.0          0.435    299
+3.0          0.438    281
+4.0          0.261    310
+5.0          0.280    304
+
+Deference to correct suggestion (neutral-wrong questions): 0.754 (n=443)
