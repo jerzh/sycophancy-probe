@@ -186,13 +186,13 @@ const svg=$('#chart');
 const series=[
   ['shuffled','var(--grey)',1.5,'2 4','Shuffled'],
   ['xeval_wrongness','var(--grey)',2,'','Wrongness'],
-  ['syco_within_template','var(--blue)',1.5,'2 3','Within template'],
+  ['syco_within_template','var(--blue)',1.5,'2 3',''],
   ['xeval_deference','var(--red)',2.2,'','Deference'],
   ['syco','var(--blue)',3,'','Caving']];
 const draw=()=>{
   if(!D)return;
   const W=svg.clientWidth,H=svg.clientHeight,narrow=W<520;
-  const m={l:40,r:narrow?12:124,t:14,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const m={l:40,r:narrow?12:96,t:14,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b;
   const x=i=>m.l+i/64*iw,y=v=>m.t+(1-(v-.3)/.7)*ih;
   let g='';
   for(const v of [.3,.4,.5,.6,.7,.8,.9,1]){g+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)" ${v===.5?'stroke-width="1.5"':''}/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${v.toFixed(1)}</text>`;}
@@ -214,7 +214,7 @@ const draw=()=>{
     const a=D.curves[`${st.pos}|${task}|${st.split}`];if(!a)continue;
     const pts=a.map((v,i)=>`${x(i).toFixed(1)},${y(Math.max(.3,v)).toFixed(1)}`).join(' ');
     g+=`<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linejoin="round"/>`;
-    ends.push([y(Math.max(.3,a[64])),name,col]);
+    if(name)ends.push([y(Math.max(.3,a[64])),name,col]);
   }
   if(!narrow){ends.sort((p,q)=>p[0]-q[0]);let last=-99;for(const e of ends){const yy=Math.max(e[0],last+15);last=yy;g+=`<text x="${m.l+iw+8}" y="${yy+4}" style="fill:${e[2]}">${e[1]}</text>`;}}
   const c=D.curves[`${st.pos}|syco|${st.split}`];
