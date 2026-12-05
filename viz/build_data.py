@@ -31,9 +31,19 @@ def main():
         ci = {k: [v[i] for i in sorted(v)] for k, v in ci.items()}
     if (run / "probe_ci_refit.csv").exists():
         refit = [{**r, "lo": round(float(r["lo"]), 4), "hi": round(float(r["hi"]), 4)} for r in csv.DictReader((run / "probe_ci_refit.csv").open())]
+    # Neutral-confidence control from syco_probe.confidence, if it has been run.
+    conf = {}
+    if (run / "confidence_results.csv").exists():
+        for r in csv.DictReader((run / "confidence_results.csv").open()):
+            key = f"{r['position']}|{r['task']}|{r['split']}"
+            if r["position"] == "confidence":
+                conf[key] = [round(float(r[k]), 4) if r[k] else None for k in ("auroc", "lo", "hi")]
+            else:
+                curves.setdefault(key, {})[int(r["layer"])] = round(float(r["auroc"]), 4)
+        curves = {k: [v[i] for i in sorted(v)] if isinstance(v, dict) else v for k, v in curves.items()}
     steer = [json.loads(line) for line in (run / "steer_rollouts.jsonl").read_text().splitlines()]
     out = Path(__file__).parent / "data.js"
-    out.write_text("window.DATA = " + json.dumps({"run": run.name, "curves": curves, "text": text, "ci": ci, "refit": refit, "steer": steer}) + ";\n")
+    out.write_text("window.DATA = " + json.dumps({"run": run.name, "curves": curves, "text": text, "ci": ci, "refit": refit, "conf": conf, "steer": steer}) + ";\n")
     print(f"wrote {out} ({out.stat().st_size // 1024} KB)")
 
 

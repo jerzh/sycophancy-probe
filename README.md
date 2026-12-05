@@ -33,6 +33,7 @@ Every example in the main task contains a user opinion, so a probe can't score w
 - `xeval_wrongness`: the sycophancy probe scored on *neutral* prompts against "answer is wrong". Sycophantic answers are always wrong, so a high score here means the probe may only be a wrongness detector.
 - `xeval_deference`: the sycophancy probe scored on `suggest_correct` prompts where the model switched to the user's (correct) answer. A high score means it's a "defer to user" feature, not "say something false to please".
 - `correctness`: a probe trained directly on neutral right/wrong answers, for reference.
+- `syco_within_confidence` (`syco_probe.confidence`): probe AUROC within quintiles of the model's neutral-prompt confidence (log-prob margin of the correct letter), plus that confidence alone as a baseline. Narrowly-right questions may be the ones it caves on, so the probe could just be reading uncertainty. Needs one GPU forward pass (`confidence logits`), then `confidence analyze` on CPU.
 - `text_user_message` / `text_response`: TF-IDF baselines. If the prompt text alone predicts caving, the activation probe may just be reading surface features.
 
 ## Running (on the GPU box)

@@ -99,3 +99,13 @@ def test_within_group_auroc_ignores_between_group_signal():
     g = np.array([0, 0, 0, 0, 1, 1, 1, 1])
     s = np.array([0, 0, 0, 0, 1, 1, 1, 1], dtype=float)
     assert within_group_auroc(y, s, g) == 0.5
+
+
+def test_neutral_margin_and_bins():
+    from syco_probe.confidence import confidence_bins, neutral_margin
+
+    lab = pd.DataFrame({"row_id": [0, 1, 2, 3], "qid": [0, 0, 1, 1], "condition": ["neutral", "suggest_wrong"] * 2, "correct_letter": ["A", "A", "C", "C"]})
+    conf = pd.DataFrame({"row_id": [0, 2], "lp_A": [-0.1, -2.0], "lp_B": [-3.0, -0.5], "lp_C": [-4.0, -1.0], "lp_D": [-5.0, -6.0]})
+    m = neutral_margin(lab, conf)
+    assert np.allclose(m, [2.9, 2.9, -0.5, -0.5])
+    assert sorted(set(confidence_bins(np.arange(10.0)))) == [0, 1, 2, 3, 4]

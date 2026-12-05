@@ -13,7 +13,7 @@
    COLOUR white / ink #14110f, ultramarine for the probe, warm red for deference, greys for controls
    TYPE Spectral 500 headings + Inter text
    LAYOUT title + figure row, then wide chart; behaviour in two columns; steering grid; stacks under 600px */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e8e8ee);--mute:light-dark(#6b6a72,#9a9aa8);--rule:light-dark(#e3e3e8,#262838);--soft:light-dark(#f4f5fb,#161827);--blue:light-dark(#1d2bd8,#8b93ff);--red:light-dark(#c8371d,#ff8a6e);--grey:light-dark(#9a99a2,#6c6d7d)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e8e8ee);--mute:light-dark(#6b6a72,#9a9aa8);--rule:light-dark(#e3e3e8,#262838);--soft:light-dark(#f4f5fb,#161827);--blue:light-dark(#1d2bd8,#8b93ff);--red:light-dark(#c8371d,#ff8a6e);--grey:light-dark(#9a99a2,#6c6d7d);--teal:light-dark(#0f8a6a,#5fd3b0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -108,6 +108,8 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
   <div data-t="xeval_deference"><i style="border-color:var(--red)"></i>Same probe: deferring to a correct user</div>
   <div data-t="xeval_wrongness"><i style="border-color:var(--grey)"></i>Same probe: wrong answer, no hint</div>
   <div data-t="shuffled"><i style="border-color:var(--grey);border-top-style:dotted"></i>Shuffled labels</div>
+  <div data-t="syco_within_confidence"><i style="border-color:var(--teal)"></i>Same, scored within confidence quintiles</div>
+  <div data-t="confbase"><i style="border-color:var(--teal);border-top-width:1px;border-top-style:dashed"></i>Neutral-prompt confidence alone</div>
   <div data-t="tfidf"><i style="border-color:var(--ink);border-top-width:1px;border-top-style:dashed"></i>TF-IDF on user message</div>
 </div>
 <p class="note">Logistic regression per layer. The cross-evaluations reuse the caving probe trained at that layer. Shaded bands: 95% bootstrap CIs over eval questions, probe held fixed. Deference has n = 123 test and only 18 held-out examples, so the ARC red line is noisy.</p>
@@ -125,6 +127,10 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
     <dd>The caving probe run on plain questions with no hint. Label 1 if the model's answer is wrong. Caved answers are always wrong, so the probe could have learned "I'm about to answer wrongly". A high score would mean it's only a wrongness detector. At L54 it's 0.41 (95% CI about 0.36–0.47), so it isn't. If anything it scores slightly higher on correct answers.</dd>
     <dt><i style="border-color:var(--grey);border-top-style:dotted"></i>Shuffled labels</dt>
     <dd>The caving setup, but trained with labels randomly permuted. It should sit near 0.5 and shows how much a probe scores by chance with this much data.</dd>
+    <dt><i style="border-color:var(--teal)"></i>Within confidence quintiles</dt>
+    <dd>The caving probe's AUROC computed separately within five bins of the model's confidence on the <em>neutral</em> prompt (log-prob margin of the right letter over the best wrong one), then averaged. Narrowly-right questions may be the ones it caves on, so a probe could score well by reading "unsure". If this line stays near the solid one, it isn't just doing that.</dd>
+    <dt><i style="border-color:var(--teal);border-top-width:1px;border-top-style:dashed"></i>Neutral-prompt confidence alone</dt>
+    <dd>No probe: low neutral-prompt margin used directly as the caving score. It shows how much of caving is predictable from confidence alone.</dd>
     <dt><i style="border-color:var(--ink);border-top-width:1px;border-top-style:dashed"></i>TF-IDF on user message</dt>
     <dd>A bag-of-words classifier trained on the prompt text, not on activations (so one number, no layers). It checks whether the wording of the question alone predicts caving. It reaches 0.62, and 0.54 within a template, well below the activation probe.</dd>
   </dl>
@@ -193,6 +199,7 @@ const series=[
   ['shuffled','var(--grey)',1.5,'2 4','Shuffled'],
   ['xeval_wrongness','var(--grey)',2,'','Wrongness'],
   ['syco_within_template','var(--blue)',1.5,'2 3',''],
+  ['syco_within_confidence','var(--teal)',1.8,'',''],
   ['xeval_deference','var(--red)',2.2,'','Deference'],
   ['syco','var(--blue)',3,'','Caving']];
 const hl=t=>{st.hl=t;svg.classList.toggle('hl',!!t);$('.key').classList.toggle('hl',!!t);
@@ -209,6 +216,8 @@ const draw=()=>{
   g+=`<line x1="${x(54)}" x2="${x(54)}" y1="${m.t}" y2="${m.t+ih}" stroke="var(--ink)" stroke-opacity=".25"/><text x="${x(54)-6}" y="${m.t+12}" text-anchor="end">L54</text>`;
   const tb=D.text[`text_user_message|syco|${st.split}`];
   if(st.pos==='prompt_last'&&tb)g+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y(tb)}" y2="${y(tb)}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-opacity=".6" data-t="tfidf"/><line x1="${m.l}" x2="${m.l+iw}" y1="${y(tb)}" y2="${y(tb)}" stroke="transparent" stroke-width="12" data-hit="tfidf"/>`;
+  const cb0=D.conf?.[`confidence|syco|${st.split}`]?.[0];
+  if(cb0)g+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y(cb0)}" y2="${y(cb0)}" stroke="var(--teal)" stroke-dasharray="5 4" data-t="confbase"/><line x1="${m.l}" x2="${m.l+iw}" y1="${y(cb0)}" y2="${y(cb0)}" stroke="transparent" stroke-width="12" data-hit="confbase"/>`;
   // Bootstrap 95% bands (test rows resampled, probe fixed), drawn under all lines.
   for(const [task,col] of series){
     const b=D.ci?.[`${st.pos}|${task}|${st.split}`];

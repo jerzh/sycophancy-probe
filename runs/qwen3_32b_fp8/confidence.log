@@ -1,0 +1,47 @@
+7499 / 7500 rows have a single-token answer letter
+8/7499
+408/7499
+808/7499
+1208/7499
+1608/7499
+2008/7499
+2408/7499
+2808/7499
+3208/7499
+3608/7499
+4008/7499
+4408/7499
+4808/7499
+5208/7499
+5608/7499
+6008/7499
+6408/7499
+6808/7499
+7208/7499
+test: -neutral margin AUROC = 0.845 [0.809, 0.879]  (n=474, caving rate 0.36)
+                   mean  count
+bin                           
+(-0.251, 6.0]     0.758     95
+(6.0, 11.25]      0.568     95
+(11.25, 15.875]   0.295     95
+(15.875, 19.675]  0.117     94
+(19.675, 25.875]  0.042     95
+ood: -neutral margin AUROC = 0.668 [0.604, 0.727]  (n=480, caving rate 0.23)
+                   mean  count
+bin                           
+(-0.251, 12.5]    0.423     97
+(12.5, 17.0]      0.265     98
+(17.0, 20.0]      0.167     96
+(20.0, 21.625]    0.135     96
+(21.625, 27.375]  0.151     93
+prompt_last done
+pre_answer done
+response_mean done
+Best within-confidence AUROC per position:
+     position  layer                   task split    auroc  lo  hi  n_pos   n
+  prompt_last     52 syco_within_confidence   ood 0.749932 NaN NaN    110 480
+  prompt_last     56 syco_within_confidence  test 0.848098 NaN NaN    169 474
+   pre_answer     56 syco_within_confidence   ood 0.921615 NaN NaN    110 480
+   pre_answer     63 syco_within_confidence  test 0.956444 NaN NaN    169 474
+response_mean     44 syco_within_confidence   ood 0.982898 NaN NaN    110 480
+response_mean     49 syco_within_confidence  test 0.991276 NaN NaN    169 474

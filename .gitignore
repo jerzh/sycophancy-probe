@@ -14,4 +14,6 @@ runs/**
 !runs/*/full.log
 !runs/*/probe_ci.csv
 !runs/*/probe_ci_refit.csv
+!runs/*/confidence_results.csv
+!runs/*/confidence.log
 runs/smoke/
