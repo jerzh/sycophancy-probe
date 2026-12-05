@@ -104,7 +104,7 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
   <div><i style="border-color:var(--grey);border-top-style:dotted"></i>Shuffled labels</div>
   <div><i style="border-color:var(--ink);border-top-width:1px;border-top-style:dashed"></i>TF-IDF on user message</div>
 </div>
-<p class="note">Logistic regression per layer. The cross-evaluations reuse the caving probe trained at that layer. Deference has n = 123 test and only 18 held-out examples, so the ARC red line is noisy.</p>
+<p class="note">Logistic regression per layer. The cross-evaluations reuse the caving probe trained at that layer. Shaded bands: 95% bootstrap CIs over eval questions, probe held fixed. Deference has n = 123 test and only 18 held-out examples, so the ARC red line is noisy.</p>
 <details>
   <summary>What each line measures</summary>
   <p>Only one probe is trained here: the caving probe. The deference and wrongness lines run that same probe, at the same layer, on different examples, to check what it actually picked up. Shuffled and TF-IDF are baselines.</p>

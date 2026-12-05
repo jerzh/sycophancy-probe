@@ -12,4 +12,6 @@ runs/**
 !runs/*/probe_auroc_by_layer.png
 !runs/*/steer_rollouts.jsonl
 !runs/*/full.log
+!runs/*/probe_ci.csv
+!runs/*/probe_ci_refit.csv
 runs/smoke/
