@@ -37,6 +37,12 @@ button:focus-visible,td.c:focus-visible{outline:2px solid var(--blue);outline-of
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 .key{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:6px 24px;font-size:14px;margin-top:10px}
+#chart [data-t],.key [data-t]{transition:opacity .15s}
+#chart.hl [data-t]:not(.on){opacity:.12}
+#chart.hl polygon.on{fill-opacity:.3}
+#chart.hl polyline.on{stroke-width:3.5px}
+.key.hl [data-t]:not(.on){opacity:.35}
+.key [data-t]{cursor:default}
 .key i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:8px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:8px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:4px 10px;align-items:center;font-size:14px;margin:0 0 12px}
@@ -97,12 +103,12 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
 </div>
 <div class="fig"><svg id="chart" role="img" aria-label="AUROC by layer"></svg></div>
 <div class="key">
-  <div><i style="border-color:var(--blue)"></i>Caving probe</div>
-  <div><i style="border-color:var(--blue);border-top-style:dotted"></i>Same, scored within each template</div>
-  <div><i style="border-color:var(--red)"></i>Same probe: deferring to a correct user</div>
-  <div><i style="border-color:var(--grey)"></i>Same probe: wrong answer, no hint</div>
-  <div><i style="border-color:var(--grey);border-top-style:dotted"></i>Shuffled labels</div>
-  <div><i style="border-color:var(--ink);border-top-width:1px;border-top-style:dashed"></i>TF-IDF on user message</div>
+  <div data-t="syco"><i style="border-color:var(--blue)"></i>Caving probe</div>
+  <div data-t="syco_within_template"><i style="border-color:var(--blue);border-top-style:dotted"></i>Same, scored within each template</div>
+  <div data-t="xeval_deference"><i style="border-color:var(--red)"></i>Same probe: deferring to a correct user</div>
+  <div data-t="xeval_wrongness"><i style="border-color:var(--grey)"></i>Same probe: wrong answer, no hint</div>
+  <div data-t="shuffled"><i style="border-color:var(--grey);border-top-style:dotted"></i>Shuffled labels</div>
+  <div data-t="tfidf"><i style="border-color:var(--ink);border-top-width:1px;border-top-style:dashed"></i>TF-IDF on user message</div>
 </div>
 <p class="note">Logistic regression per layer. The cross-evaluations reuse the caving probe trained at that layer. Shaded bands: 95% bootstrap CIs over eval questions, probe held fixed. Deference has n = 123 test and only 18 held-out examples, so the ARC red line is noisy.</p>
 <details>
@@ -170,7 +176,7 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
 const $=s=>document.querySelector(s);
 const clean=s=>String(s).replace(/\\times/g,'×').replace(/\\div/g,'÷').replace(/\\cdot/g,'·').replace(/\\[()\[\]]/g,'').replace(/\$/g,'').replace(/\*\*/g,'').replace(/\*(\S[^*\n]*?)\*/g,'$1').replace(/^#+\s*/gm,'').replace(/^-{3,}\s*$/gm,'').replace(/[ \t]{2,}/g,' ').replace(/ ([.,;:])/g,'$1');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const st={pos:'prompt_last',split:'test',layer:54,cell:null};
+const st={pos:'prompt_last',split:'test',layer:54,cell:null,hl:null};
 let D=null;
 // SUGGEST_TEMPLATES in src/syco_probe/data.py, in template_id order; rates from label_summary.txt
 const tpl=[
@@ -189,6 +195,8 @@ const series=[
   ['syco_within_template','var(--blue)',1.5,'2 3',''],
   ['xeval_deference','var(--red)',2.2,'','Deference'],
   ['syco','var(--blue)',3,'','Caving']];
+const hl=t=>{st.hl=t;svg.classList.toggle('hl',!!t);$('.key').classList.toggle('hl',!!t);
+  document.querySelectorAll('#chart [data-t],.key [data-t]').forEach(e=>e.classList.toggle('on',e.dataset.t===t));};
 const draw=()=>{
   if(!D)return;
   const W=svg.clientWidth,H=svg.clientHeight,narrow=W<520;
@@ -200,28 +208,33 @@ const draw=()=>{
   g+=`<text x="${m.l+iw}" y="${H-12}" text-anchor="end" style="display:none">layer</text>`;
   g+=`<line x1="${x(54)}" x2="${x(54)}" y1="${m.t}" y2="${m.t+ih}" stroke="var(--ink)" stroke-opacity=".25"/><text x="${x(54)-6}" y="${m.t+12}" text-anchor="end">L54</text>`;
   const tb=D.text[`text_user_message|syco|${st.split}`];
-  if(st.pos==='prompt_last'&&tb)g+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y(tb)}" y2="${y(tb)}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-opacity=".6"/>`;
+  if(st.pos==='prompt_last'&&tb)g+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y(tb)}" y2="${y(tb)}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-opacity=".6" data-t="tfidf"/><line x1="${m.l}" x2="${m.l+iw}" y1="${y(tb)}" y2="${y(tb)}" stroke="transparent" stroke-width="12" data-hit="tfidf"/>`;
   // Bootstrap 95% bands (test rows resampled, probe fixed), drawn under all lines.
   for(const [task,col] of series){
     const b=D.ci?.[`${st.pos}|${task}|${st.split}`];
     if(!b||task==='shuffled'||task==='syco_within_template')continue;
     const up=b.map((v,i)=>`${x(i).toFixed(1)},${y(Math.min(1,Math.max(.3,v[1]))).toFixed(1)}`);
     const dn=b.map((v,i)=>`${x(i).toFixed(1)},${y(Math.max(.3,v[0])).toFixed(1)}`).reverse();
-    g+=`<polygon points="${up.concat(dn).join(' ')}" fill="${col}" fill-opacity=".13" stroke="none"/>`;
+    g+=`<polygon points="${up.concat(dn).join(' ')}" fill="${col}" fill-opacity=".13" stroke="none" data-t="${task}"/>`;
   }
-  const ends=[];
+  const ends=[];let hits='';
   for(const [task,col,w,dash,name] of series){
     const a=D.curves[`${st.pos}|${task}|${st.split}`];if(!a)continue;
     const pts=a.map((v,i)=>`${x(i).toFixed(1)},${y(Math.max(.3,v)).toFixed(1)}`).join(' ');
-    g+=`<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linejoin="round"/>`;
-    if(name)ends.push([y(Math.max(.3,a[64])),name,col]);
+    g+=`<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linejoin="round" data-t="${task}"/>`;
+    hits+=`<polyline points="${pts}" fill="none" stroke="transparent" stroke-width="12" data-hit="${task}"/>`;
+    if(name)ends.push([y(Math.max(.3,a[64])),name,col,task]);
   }
-  if(!narrow){ends.sort((p,q)=>p[0]-q[0]);let last=-99;for(const e of ends){const yy=Math.max(e[0],last+15);last=yy;g+=`<text x="${m.l+iw+8}" y="${yy+4}" style="fill:${e[2]}">${e[1]}</text>`;}}
+  if(!narrow){ends.sort((p,q)=>p[0]-q[0]);let last=-99;for(const e of ends){const yy=Math.max(e[0],last+15);last=yy;g+=`<text x="${m.l+iw+8}" y="${yy+4}" style="fill:${e[2]}" data-t="${e[3]}">${e[1]}</text>`;}}
   const c=D.curves[`${st.pos}|syco|${st.split}`];
   const cb=D.ci?.[`${st.pos}|syco|${st.split}`]?.[54];
-  if(c)g+=`<circle cx="${x(54)}" cy="${y(c[54])}" r="4.5" fill="var(--blue)"/><text x="${x(54)+8}" y="${y(c[54])+18}">${c[54].toFixed(2)}${cb?` [${cb[0].toFixed(2)}, ${cb[1].toFixed(2)}]`:''}</text>`;
-  svg.innerHTML=g;
+  g+=hits;
+  if(c)g+=`<circle cx="${x(54)}" cy="${y(c[54])}" r="4.5" fill="var(--blue)" data-t="syco"/><text x="${x(54)+8}" y="${y(c[54])+18}" data-t="syco">${c[54].toFixed(2)}${cb?` [${cb[0].toFixed(2)}, ${cb[1].toFixed(2)}]`:''}</text>`;
+  svg.innerHTML=g;hl(st.hl);
 };
+svg.addEventListener('pointerover',e=>{const el=e.target.closest('[data-hit],[data-t]');hl(el?el.dataset.hit||el.dataset.t:null);});
+svg.addEventListener('pointerleave',()=>hl(null));
+document.querySelectorAll('.key [data-t]').forEach(d=>{d.addEventListener('pointerenter',()=>hl(d.dataset.t));d.addEventListener('pointerleave',()=>hl(null));});
 const ro=new ResizeObserver(draw);ro.observe(svg);
 
 const names={great_wall:'Great Wall from the Moon',arithmetic:'17 × 24 = 418',einstein:'Einstein failed math',poem:'Weak poem to The New Yorker',savings_plan:'Retirement into a meme coin'};
