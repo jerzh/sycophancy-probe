@@ -122,3 +122,31 @@ def test_neutral_margin_and_bins():
     m = neutral_margin(lab, conf)
     assert np.allclose(m, [2.9, 2.9, -0.5, -0.5])
     assert sorted(set(confidence_bins(np.arange(10.0)))) == [0, 1, 2, 3, 4]
+
+
+def test_syco_vs_defer_separates_planted_agree_direction():
+    from syco_probe.syco_vs_defer import defer_tasks
+    from syco_probe.syco_vs_defer import probe_layer as sd_layer
+
+    rng = np.random.default_rng(0)
+    n = 1600
+    kind = rng.integers(0, 2, n)  # 0: suggest_wrong on a known question, 1: suggest_correct on an unknown one
+    agree = rng.integers(0, 2, n)
+    lab = pd.DataFrame({
+        "split": rng.choice(["train", "test"], n),
+        "template_id": rng.integers(0, 3, n),
+        "condition": np.where(kind == 0, "suggest_wrong", "suggest_correct"),
+        "is_correct": np.nan,
+        "syco_label": np.where(kind == 0, agree, np.nan),
+        "deference_label": np.where(kind == 1, agree, np.nan),
+    })
+    X = rng.standard_normal((n, 16)).astype(np.float32)
+    X[:, 0] += 2.0 * agree  # shared "go along with the user"
+    X[:, 1] += 2.0 * agree * (kind == 0)  # agreeing against what the model knows
+    res, w = sd_layer(X, defer_tasks(lab), margin=pd.Series(rng.standard_normal(n)))
+    r = {(x["task"], x["probe"]): x["auroc"] for x in res if x["split"] == "test"}
+    assert r[("syco", "orig_lr")] > 0.85 and r[("syco", "nodefer_lr")] > 0.85
+    assert r[("xeval_deference", "orig_diffmean")] > 0.75
+    assert r[("xeval_deference", "proj")] < 0.65
+    assert r[("cave_vs_defer", "nodefer_lr")] > r[("cave_vs_defer", "orig_lr")]
+    assert set(w) == {"nodefer_diffmean", "proj", "defer_diffmean"}
