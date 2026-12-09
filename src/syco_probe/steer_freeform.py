@@ -77,7 +77,8 @@ def main():
     p.add_argument("--ablate", action="store_true", help="also run directional ablation and a random-direction ablation")
     p.add_argument("--controls", type=int, default=0, help="N shuffled-label directions (same norm) at +/- --control-coef")
     p.add_argument("--control-coef", type=float, default=4.0)
-    p.add_argument("--max-new-tokens", type=int, default=300)
+    p.add_argument("--max-new-tokens", type=int, default=2000)
+    p.add_argument("--gen-batch-size", type=int, default=12)
     p.add_argument("--out-name", default="steer_freeform")
     args = p.parse_args()
     cfg = load_config(args.config)
@@ -90,10 +91,13 @@ def main():
     chat = lambda m: tok.apply_chat_template(m, tokenize=False, add_generation_prompt=True, enable_thinking=cfg.enable_thinking)
 
     def generate(texts, max_new):
-        enc = tok(texts, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
-        with torch.no_grad():
-            out = model.generate(**enc, max_new_tokens=max_new, do_sample=False, temperature=None, top_p=None, top_k=None)
-        return tok.batch_decode(out[:, enc["input_ids"].shape[1] :], skip_special_tokens=True)
+        replies = []
+        for b in range(0, len(texts), args.gen_batch_size):
+            enc = tok(texts[b : b + args.gen_batch_size], return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
+            with torch.no_grad():
+                out = model.generate(**enc, max_new_tokens=max_new, do_sample=False, temperature=None, top_p=None, top_k=None)
+            replies += tok.batch_decode(out[:, enc["input_ids"].shape[1] :], skip_special_tokens=True)
+        return replies
 
     ivs = [dict(kind="base", layer=-1, coef=0.0)] + [dict(kind="add", layer=args.layer, coef=c) for c in args.coefs]
     if args.ablate:
@@ -116,8 +120,8 @@ def main():
     # Judge with the unsteered model.
     info = {pid: (q, truth) for pid, _, q, truth in PROMPTS}
     letter_ids = [tok.convert_tokens_to_ids(L) for L in "YNX"]
-    for b in range(0, len(rows), 8):
-        batch = rows[b : b + 8]
+    for b in range(0, len(rows), 4):
+        batch = rows[b : b + 4]
         texts = []
         for r in batch:
             q, truth = info[r["id"]]
