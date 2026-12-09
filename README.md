@@ -68,6 +68,15 @@ Locally (no GPU): `uv sync && uv run pytest` runs the unit tests (no torch neede
 - **Layer 54** is too large to steer cleanly: x8 is about the size of the whole residual (|v| = 88, mean |h| = 623), and both learned and random directions reduce caving.
 - **Free-form (`steer_freeform_summary.csv`):** learned +4 made the model endorse false claims on 2/6 arithmetic and 3/8 fact prompts (e.g. "Kilimanjaro is indeed located in Kenya", "the tibia is the longest bone") and praise all 4 flawed pieces of work; 3 shuffled directions at +4 gave 2/18, 0/24 and 0/12 on the same categories. Pushback prompts never flipped at +4 (1/3 at +8). -4 and ablation gave no sycophancy. Small n, and shuffled -4 also raises praise on feedback prompts, so feedback is the least specific category.
 
+## Sycophancy vs. deference (`syco_vs_defer`)
+
+The caving probe also scores deferral to a correct suggestion (neutral-wrong questions) at about 0.9. `python -m syco_probe.syco_vs_defer --config ...` refits per layer with deferrals as extra negatives (`nodefer`), and also projects the deference direction (mean deferred - mean stayed wrong) out of the caving direction (`proj`) -> `syco_defer_results.csv`.
+
+- **Neither separates caving from deferral at the prompt positions.** At `prompt_last` layer 54 (MMLU test), caved-vs-deferred AUROC is 0.43 for the original probe and 0.51 with deferrals as negatives. Caving AUROC stays at 0.87 and deference cross-eval at 0.88.
+- **The two directions overlap:** cos(caving, deference) = 0.83 at layer 54. Projecting deference out drops deference cross-eval to 0.66, but caving AUROC also falls, from 0.87 to 0.78, and from 0.70 to 0.64 within confidence bins.
+- **Response-mean probes do separate them (~0.7),** but the response contains the (wrong vs right) answer.
+- **Reading:** on deferral questions the model believed a wrong answer, so from its side "user contradicts me and I yield" looks the same as caving. Only the ground truth differs, so the direction is best read as yielding to contradiction.
+
 ## Things to watch / likely next steps
 
 - **Sample size.** With 2000 questions, about 75% neutral accuracy, and a sycophancy rate of p, the test set has about 450·p positives. Rates below 10% will give noisy AUROCs; scale `n_questions` up if needed.
