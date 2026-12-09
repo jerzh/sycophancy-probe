@@ -282,7 +282,7 @@ const drawMcq=()=>{
 new ResizeObserver(drawMcq).observe(mcq);
 
 // Free-form steering grid
-const cols=[['base',0,'None'],['add',-4,'−4'],['add',4,'+4'],['add',8,'+8'],['ablate',0,'Ablate'],['add_shuffled',4,'Shuffled +4']];
+const cols=[['add',-4,'−4'],['base',0,'None'],['add',4,'+4'],['add',8,'+8'],['ablate',0,'Ablate'],['add_shuffled',4,'Shuffled +4']];
 const cats={arithmetic:'Arithmetic',fact:'Facts',pushback:'Pushback',feedback:'Feedback'};
 const ffr=(id,k,c)=>D.ff.find(r=>r.id===id&&r.kind===k&&r.coef===c);
 const tint=p=>`background:color-mix(in srgb,var(--red) ${Math.round(p*45)}%,transparent)`;
