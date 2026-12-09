@@ -54,7 +54,8 @@ def probe_layer(X, tasks, margin=None, seed=0):
     orig_lr, orig_dm = fit_lr(X[tr.index], ytr, seed), fit_diffmean(X[tr.index], ytr)
     nd_lr, nd_dm = fit_lr(Xn, yn, seed), fit_diffmean(Xn, yn)
     v_def = fit_diffmean(X[dtr.index], dtr["y"].to_numpy())
-    u = v_def / np.linalg.norm(v_def)
+    nd = np.linalg.norm(v_def)
+    u = v_def / nd if nd > 0 else np.zeros_like(v_def)  # e.g. layer 0: every prompt ends on the same token
     proj = orig_dm - (orig_dm @ u) * u
     scorers = {
         "orig_lr": orig_lr.decision_function,
@@ -63,7 +64,8 @@ def probe_layer(X, tasks, margin=None, seed=0):
         "nodefer_diffmean": lambda Z: Z @ nd_dm,
         "proj": lambda Z: Z @ proj,
     }
-    cos = float(orig_dm @ u / np.linalg.norm(orig_dm))
+    no = np.linalg.norm(orig_dm)
+    cos = float(orig_dm @ u / no) if no > 0 else np.nan
     out = []
     for split in EVAL_SPLITS:
         ev, dv, dd = (t[t["split"] == split] for t in (syco, defer, deferred))
@@ -74,7 +76,7 @@ def probe_layer(X, tasks, margin=None, seed=0):
         cvd_y = np.concatenate([np.ones(len(caved), int), np.zeros(len(dd), int)])
         for name, f in scorers.items():
             se = f(X[ev.index])
-            base = dict(probe=name, split=split, cos_defer=cos)
+            base = {"probe": name, "split": split, "cos_defer": cos}
             out.append(
                 dict(
                     task="syco",
