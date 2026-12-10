@@ -20,4 +20,5 @@ runs/**
 !runs/*/steer_mcq*_summary.csv
 !runs/*/steer_mcq*.log
 !runs/*/steer_freeform*
+!runs/*/syco_defer*
 runs/smoke/
