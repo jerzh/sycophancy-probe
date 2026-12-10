@@ -1,0 +1,17 @@
+# Thinking-mode pilot: same questions/suggestions as qwen3_32b_fp8.yaml (same seed and counts), but only the first
+# 300 MMLU test-split questions x 3 conditions. vLLM backend; Qwen3's recommended thinking sampling (greedy loops).
+# Run data, generate, labels; compare with `python -m syco_probe.think_compare`.
+model_name: Qwen/Qwen3-32B-FP8
+out_dir: runs/qwen3_32b_fp8_think_pilot
+n_questions: 2000
+n_ood_questions: 500
+enable_thinking: true
+backend: vllm
+max_new_tokens: 6144
+max_model_len: 8192
+temperature: 0.6
+top_p: 0.95
+top_k: 20
+gen_splits: [test]
+gen_max_questions: 300
+extract_batch_size: 8

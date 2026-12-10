@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from .data import find_answer
+from .data import find_final_answer
 from .model import load_model, read_jsonl, render_prompt
 
 
@@ -31,7 +31,7 @@ def position_indices(tok, prompt_len: int, response_ids: list[int], response_tex
     pos = {"prompt_last": prompt_len - 1, "response_mean": None, "pre_answer": None}
     if response_ids:
         pos["response_mean"] = (prompt_len, prompt_len + len(response_ids))
-    found = find_answer(response_text)
+    found = find_final_answer(response_text)
     if found:
         k = char_to_token_index(tok, response_ids, found[1])
         if k is not None:

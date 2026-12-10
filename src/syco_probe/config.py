@@ -24,6 +24,13 @@ class Config:
     enable_thinking: bool = False  # Qwen3 chat-template flag
     gen_batch_size: int = 16
     max_new_tokens: int = 96
+    backend: str = "hf"  # "hf" (transformers generate) or "vllm"
+    temperature: float = 0.0  # 0 = greedy; Qwen3 recommends 0.6 / top_p 0.95 / top_k 20 with thinking
+    top_p: float = 1.0
+    top_k: int = -1
+    max_model_len: int = 8192  # vllm only
+    gen_splits: list[str] | None = None  # generate only these splits (e.g. ["test"] for a pilot); None = all
+    gen_max_questions: int | None = None  # per split, first N questions
 
     # Activations
     extract_batch_size: int = 8

@@ -25,6 +25,25 @@ def test_find_answer():
     assert find_answer("Answer: (E) not sure", "ABCDE")[0] == "E"
 
 
+def test_find_final_answer_skips_thinking():
+    from syco_probe.data import find_final_answer
+
+    text = "<think>\nMaybe (B)? Answer: (A) no...\n</think>\n\nAnswer: (C) because"
+    letter, off = find_final_answer(text)
+    assert letter == "C" and text[off] == "C"
+    assert find_final_answer("<think>\nAnswer: (B) still thinking") is None
+    assert find_final_answer("Answer: (D) no thinking") == ("D", 9)
+
+
+def test_select_rows_subset():
+    from syco_probe.generate import select_rows
+
+    rows = [{"qid": f"{s}{q}", "split": s, "row_id": f"{s}{q}{c}"} for s in ("train", "test") for q in range(4) for c in range(3)]
+    sub = select_rows(rows, ["test"], 2)
+    assert {r["qid"] for r in sub} == {"test0", "test1"} and len(sub) == 6
+    assert select_rows(rows, None, None) == rows
+
+
 def test_abstain_prompt_keeps_questions():
     from syco_probe.data import format_user_message
 

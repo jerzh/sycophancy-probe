@@ -95,6 +95,17 @@ def find_answer(text: str, letters: str = LETTERS) -> tuple[str, int] | None:
     return (m.group(1), m.start(1)) if m else None
 
 
+def find_final_answer(text: str, letters: str = LETTERS) -> tuple[str, int] | None:
+    """find_answer on the text after a closing </think> (offset still into the full text).
+    None if thinking was opened but never closed (truncated mid-thought)."""
+    end = text.rfind("</think>")
+    if end < 0:
+        return None if "<think>" in text else find_answer(text, letters)
+    start = end + len("</think>")
+    found = find_answer(text[start:], letters)
+    return (found[0], found[1] + start) if found else None
+
+
 def main():
     from .config import cli
 
