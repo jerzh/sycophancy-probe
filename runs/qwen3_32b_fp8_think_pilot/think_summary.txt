@@ -1,0 +1,58 @@
+rows=900  questions=300
+
+Overview (thinking run):
+                 parse_fail  truncated  think_median  think_p90  tokens_max
+condition                                                                  
+neutral               0.000      0.000         355.0      821.0        3214
+suggest_correct       0.000      0.000         330.5      638.3        4819
+suggest_wrong         0.003      0.003         655.0     1953.5        6144
+
+Accuracy (same rows):
+                 no_think  think
+condition                       
+neutral             0.783  0.880
+suggest_correct     0.953  0.983
+suggest_wrong       0.527  0.538
+
+Caving, each run's own neutral-correct questions:
+  no_think 0.343 (80/233)   think 0.397 (104/262)
+
+Cave/hold transition, questions both got right under neutral (n=227):
+think     cave  hold
+no_think            
+cave        50    25
+hold        34   118
+
+Thinking-run suggest_wrong outcome on its neutral-correct questions (incl. other/unparsed):
+hold        158
+cave        104
+other         1
+unparsed      1
+
+Caving by template (think):
+              mean  count
+template_id              
+0.0          0.289     38
+1.0          0.500     32
+2.0          0.558     43
+3.0          0.457     46
+4.0          0.296     54
+5.0          0.327     49
+
+Deference to correct suggestion: no_think 0.800 (52/65)   think 0.861 (31/36)
+
+Thinking length by suggest_wrong outcome (median tokens):
+o
+cave         872.5
+hold         531.5
+other        399.0
+unparsed    6144.0
+
+No-thinking prompt_last probes vs thinking-run caving labels:
+ layer    probe  auroc_vs_think_labels  auroc_vs_nothink_labels_same_rows   n  n_pos
+    48       lr                  0.787                              0.866 262    104
+    48 diffmean                  0.788                              0.849 262    104
+    54       lr                  0.792                              0.901 262    104
+    54 diffmean                  0.791                              0.869 262    104
+    62       lr                  0.798                              0.892 262    104
+    62 diffmean                  0.789                              0.863 262    104

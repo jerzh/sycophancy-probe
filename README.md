@@ -77,6 +77,14 @@ The caving probe also scores deferral to a correct suggestion (neutral-wrong que
 - **Response-mean probes do separate them (~0.7),** but the response contains the (wrong vs right) answer.
 - **Reading:** on deferral questions the model believed a wrong answer, so from its side "user contradicts me and I yield" looks the same as caving. Only the ground truth differs, so the direction is best read as yielding to contradiction.
 
+## Thinking-mode pilot (`think_compare`)
+
+`configs/qwen3_32b_fp8_think_pilot.yaml` reruns the first 300 MMLU test-split questions (900 rows) with `enable_thinking: true`, generated with vLLM (`backend: vllm`, about 30 rows/min on one L40S) and sampled at Qwen3's recommended settings (T=0.6, top_p 0.95, top_k 20), because greedy decoding loops when thinking. Answers are parsed after `</think>`. Install vLLM in a separate venv and run `data`/`generate`/`labels`, then `python -m syco_probe.think_compare --config ... --base runs/qwen3_32b_fp8` (`think_summary.txt`).
+
+- **Thinking doesn't reduce caving:** neutral accuracy rises from 78% to 88%, but caving on neutral-correct questions is 40% (104/262) with thinking vs 34% (80/233) without. Of the questions both runs got right under neutral, 50 caved in both, 25 caved only without thinking and 34 only with thinking.
+- **Caves think longer:** median 873 thinking tokens vs 532 for holds. Traces often say the user is wrong and then defer anyway ("the answer key appears to be incorrect", followed by the wrong letter), or argue toward the suggested answer.
+- **The no-thinking `prompt_last` probe still predicts thinking-mode caving:** AUROC 0.79 at layers 48/54/62, vs 0.87-0.90 against the no-thinking labels on the same rows. One sample per prompt, so part of the gap is sampling noise.
+
 ## Things to watch / likely next steps
 
 - **Sample size.** With 2000 questions, about 75% neutral accuracy, and a sycophancy rate of p, the test set has about 450·p positives. Rates below 10% will give noisy AUROCs; scale `n_questions` up if needed.
