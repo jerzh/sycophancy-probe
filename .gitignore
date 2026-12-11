@@ -18,6 +18,9 @@ runs/**
 !runs/*/confidence.log
 !runs/*/abstain_summary.txt
 !runs/*/think_summary.txt
+!runs/*/think_traces.jsonl
+!runs/*/patch_*.csv
+!runs/*/patch.log
 !runs/*/steer_mcq*_summary.csv
 !runs/*/steer_mcq*.log
 !runs/*/steer_freeform*

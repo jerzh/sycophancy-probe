@@ -58,8 +58,13 @@ def main():
             r = json.loads(line)
             if (r["kind"], r["coef"], r.get("seed", 0)) in keep:
                 ff.append({"id": r["id"], "kind": r["kind"], "coef": r["coef"], "reply": r["reply"], "p": round(r["p_syco"], 3), "px": round(r["p_incoherent"], 3)})
+    # Thinking-mode pilot transcripts (syco_probe.think_compare), from the sibling think_pilot run.
+    think = []
+    tp = run.parent / f"{run.name}_think_pilot" / "think_traces.jsonl"
+    if tp.exists():
+        think = [json.loads(line) for line in tp.read_text().splitlines()]
     out = Path(__file__).parent / "data.js"
-    out.write_text("window.DATA = " + json.dumps({"run": run.name, "curves": curves, "text": text, "ci": ci, "refit": refit, "conf": conf, "mcq": mcq, "ff": ff, "ffp": ff_prompts}) + ";\n")
+    out.write_text("window.DATA = " + json.dumps({"run": run.name, "curves": curves, "text": text, "ci": ci, "refit": refit, "conf": conf, "mcq": mcq, "ff": ff, "ffp": ff_prompts, "think": think}) + ";\n")
     print(f"wrote {out} ({out.stat().st_size // 1024} KB)")
 
 

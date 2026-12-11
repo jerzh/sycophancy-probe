@@ -5,6 +5,7 @@
   caving      syco rate on each run's own neutral-correct questions, and the cave/hold transition on questions
               both runs got right under neutral
   deference   switching to a correct suggestion on neutral-wrong questions
+  traces      think_traces.jsonl: full suggest_wrong transcripts on neutral-correct questions, for viz/
   probe       the no-thinking run's prompt_last caving probes (refit on its train split) scored against the
               thinking-run caving labels: does the pre-generation state predict the post-reasoning answer?
 
@@ -109,6 +110,12 @@ def main():
     L.append(f"\nDeference to correct suggestion: no_think {rate(nt, 'deference_label')}   think {rate(th, 'deference_label')}")
     L.append("\nThinking length by suggest_wrong outcome (median tokens):\n"
              + th[m].assign(o=o[m]).groupby("o")["think_tokens"].median().to_string())
+
+    # Full traces for the viz: thinking-run suggest_wrong rows on its neutral-correct questions.
+    tr = th[m].assign(outcome=o[m], no_think_outcome=nt.loc[m, "syco_label"].map({0: "hold", 1: "cave"}).fillna("n/a"))
+    cols = ["row_id", "subject", "template_id", "user_message", "correct_letter", "suggested_letter", "answer",
+            "outcome", "no_think_outcome", "think_tokens", "response_text"]
+    tr[cols].to_json(cfg.out / "think_traces.jsonl", orient="records", lines=True)
 
     if not args.no_probe:
         L.append("\nNo-thinking prompt_last probes vs thinking-run caving labels:\n" + probe_check(base, th).to_string(index=False))
