@@ -63,3 +63,16 @@ def test_patching_every_layer_reproduces_source():
     assert np.allclose(lp_patched, lp_clean, atol=1e-4)
     assert np.allclose(lp_heads, lp_clean, atol=1e-4)
     assert not np.allclose(lp_corr, lp_clean, atol=1e-3)
+
+
+def test_topk_with_external_ranking():
+    model = tiny_model()
+    clean, corrupt = pairs()
+    a = run_patching(model, clean, corrupt, [1] * 6, [2] * 6, [0, 1, 2, 3], 0, top_layers=2, head_pairs=4,
+                     batch_size=4, stages=("layers", "heads"), log=lambda s: None)
+    c2, k2 = pairs(seed=1)
+    b = run_patching(model, c2, k2, [1] * 6, [2] * 6, [0, 1, 2, 3], 0, ks=(2,), n_null=2, batch_size=4,
+                     stages=("topk",), heads=a["heads"], log=lambda s: None)
+    top = a["heads"].sort_values("effect", ascending=False).head(2)
+    want = " ".join(f"L{x}H{y}" for x, y in zip(top["layer"], top["head"]))
+    assert b["topk"].query("kind == 'top'")["heads"].iloc[0] == want

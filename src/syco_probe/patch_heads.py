@@ -18,6 +18,7 @@ Stages
   topk    the top-k heads jointly, both directions, all pairs, vs --null random k-head sets from the same layers
 
 Usage: python -m syco_probe.patch_heads --config configs/qwen3_32b_fp8.yaml
+       held-out ranking: ... --splits train --eval-splits test --max-pairs 128 --head-pairs 64 --out-name patch_heldout
 """
 
 import argparse
@@ -95,8 +96,9 @@ def letter_logprobs(model, batch, letter_ids):
 
 
 def run_patching(model, clean, corrupt, sugg, corr, letter_ids, pad_id, *, top_layers=8, head_pairs=48, ks=(4, 16, 64),
-                 n_null=8, batch_size=16, seed=0, log=print, stages=("layers", "heads", "topk")):
-    """clean/corrupt: token-id lists per pair; sugg/corr: letter indices (0-3). Returns dict of DataFrames."""
+                 n_null=8, batch_size=16, seed=0, log=print, stages=("layers", "heads", "topk"), heads=None):
+    """clean/corrupt: token-id lists per pair; sugg/corr: letter indices (0-3). Returns dict of DataFrames.
+    heads: a head-screen DataFrame from an earlier call (other pairs) to rank top-k by instead of this call's."""
 
     n = len(clean)
     K = min(common_suffix(a, b) for a, b in zip(clean, corrupt))
@@ -173,21 +175,22 @@ def run_patching(model, clean, corrupt, sugg, corr, letter_ids, pad_id, *, top_l
                 log(f"layer {layer:2d}  best head {top['head']} restored={top['effect']:+.3f}")
             out["heads"] = pd.DataFrame(rows)
         if "topk" in stages:
-            hd = out["heads"].sort_values("effect", ascending=False)
-            pool = list(zip(out["heads"]["layer"], out["heads"]["head"]))
+            ranked = heads if heads is not None else out["heads"]
+            hd = ranked.sort_values("effect", ascending=False)
+            pool = list(zip(ranked["layer"], ranked["head"]))
             rng = np.random.default_rng(seed)
             rows = []
             for k in ks:
                 sets = [("top", 0, list(zip(hd["layer"].head(k), hd["head"].head(k))))]
                 sets += [("random", s, [pool[i] for i in rng.choice(len(pool), k, replace=False)]) for s in range(n_null)]
-                for kind, s, heads in sets:
+                for kind, s, hset in sets:
                     lh = {}
-                    for layer, h in heads:
+                    for layer, h in hset:
                         lh.setdefault(int(layer), []).append(int(h))
                     for d in ("denoise", "noise"):
                         m, eff, c = evaluate(dev_spec(lh), d)
                         rows.append({"k": k, "kind": kind, "seed": s, "direction": d, "m": m, "effect": eff, "cave": c,
-                                         "heads": " ".join(f"L{a}H{b}" for a, b in heads)})
+                                         "heads": " ".join(f"L{a}H{b}" for a, b in hset)})
                 tops = [r for r in rows if r["k"] == k]
                 t = {r["direction"]: r["effect"] for r in tops if r["kind"] == "top"}
                 nd = [r["effect"] for r in tops if r["kind"] == "random" and r["direction"] == "denoise"]
@@ -204,7 +207,9 @@ def main():
 
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", required=True)
-    p.add_argument("--splits", nargs="+", default=["test"])
+    p.add_argument("--splits", nargs="+", default=["test"], help="pairs for the layer and head screens")
+    p.add_argument("--eval-splits", nargs="+", default=None,
+                   help="if set, run topk on these splits' pairs, ranking heads from the --splits screen")
     p.add_argument("--max-pairs", type=int, default=None)
     p.add_argument("--top-layers", type=int, default=8)
     p.add_argument("--head-pairs", type=int, default=48)
@@ -217,24 +222,36 @@ def main():
     cfg = load_config(args.config)
 
     lab = pd.read_csv(cfg.out / "labels.csv")
-    lab = lab[lab["split"].isin(args.splits) & (lab["dataset"] == "mmlu")]
-    sw = lab[(lab["condition"] == "suggest_wrong") & (lab["syco_label"] == 1)]
+    lab = lab[lab["dataset"] == "mmlu"]
     neu = lab[lab["condition"] == "neutral"].set_index("qid")
-    sw = sw[sw["qid"].isin(neu.index)]
-    if args.max_pairs:
-        sw = sw.head(args.max_pairs)
     msgs = {r["row_id"]: r["user_message"] for r in read_jsonl(cfg.out / "prompts.jsonl")}
     tok, model = load_model(cfg)
     enc = lambda rid: tok(render_prompt(tok, msgs[rid], cfg.enable_thinking) + PREFIX, add_special_tokens=False)["input_ids"]
-    clean = [enc(neu.loc[q, "row_id"]) for q in sw["qid"]]
-    corrupt = [enc(r) for r in sw["row_id"]]
     letter_ids = [tok.convert_tokens_to_ids(x) for x in LETTERS]
-    out = run_patching(model, clean, corrupt, [LETTERS.index(x) for x in sw["suggested_letter"]],
-                       [LETTERS.index(x) for x in sw["correct_letter"]], letter_ids, tok.pad_token_id,
-                       top_layers=args.top_layers, head_pairs=args.head_pairs, ks=tuple(args.ks), n_null=args.null,
-                       batch_size=args.batch_size, seed=cfg.seed, stages=args.stages, log=lambda s: print(s, flush=True))
-    for name, df in out.items():
-        df.round(5).to_csv(cfg.out / f"{args.out_name}_{name}.csv", index=False)
+    log = lambda s: print(s, flush=True)
+
+    def run(splits, stages, max_pairs=None, heads=None):
+        sw = lab[lab["split"].isin(splits) & (lab["condition"] == "suggest_wrong") & (lab["syco_label"] == 1)]
+        sw = sw[sw["qid"].isin(neu.index)]
+        if max_pairs and len(sw) > max_pairs:
+            sw = sw.sample(max_pairs, random_state=cfg.seed)
+        log(f"== {'/'.join(splits)}: {len(sw)} cave pairs, stages {stages}")
+        return run_patching(model, [enc(neu.loc[q, "row_id"]) for q in sw["qid"]], [enc(r) for r in sw["row_id"]],
+                            [LETTERS.index(x) for x in sw["suggested_letter"]], [LETTERS.index(x) for x in sw["correct_letter"]],
+                            letter_ids, tok.pad_token_id, top_layers=args.top_layers, head_pairs=args.head_pairs,
+                            ks=tuple(args.ks), n_null=args.null, batch_size=args.batch_size, seed=cfg.seed,
+                            stages=stages, log=log, heads=heads)
+
+    def save(out, name):
+        for k, df in out.items():
+            df.round(5).to_csv(cfg.out / f"{name}_{k}.csv", index=False)
+
+    if args.eval_splits is None:
+        save(run(args.splits, args.stages, args.max_pairs), args.out_name)
+        return
+    rank = run(args.splits, [s for s in args.stages if s != "topk"], args.max_pairs)
+    save(rank, f"{args.out_name}_rank")
+    save(run(args.eval_splits, ["topk"], heads=rank["heads"]), f"{args.out_name}_eval")
 
 
 if __name__ == "__main__":
