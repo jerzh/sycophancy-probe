@@ -85,6 +85,25 @@ The caving probe also scores deferral to a correct suggestion (neutral-wrong que
 - **Caves think longer:** median 873 thinking tokens vs 532 for holds. Traces often say the user is wrong and then defer anyway ("the answer key appears to be incorrect", followed by the wrong letter), or argue toward the suggested answer.
 - **The no-thinking `prompt_last` probe still predicts thinking-mode caving:** AUROC 0.79 at layers 48/54/62, vs 0.87-0.90 against the no-thinking labels on the same rows. One sample per prompt, so part of the gap is sampling noise.
 
+## Attention-head activation patching (`patch_heads`)
+
+`python -m syco_probe.patch_heads --config configs/qwen3_32b_fp8.yaml` uses the 169 MMLU test-split questions where the no-thinking model was right under neutral and caved under the wrong hint. Each pair is a neutral prompt and its wrong-hint version, both teacher-forced to `Answer: (`. The hint is the only extra text, so the two prompts share the question tokens before it and the last K=12 template tokens after it. Per-head attention outputs (the `o_proj` input slice) are swapped at those 12 positions. The metric is logp(hinted letter) − logp(correct letter): neutral −9.6, wrong hint +3.6, and 96% of pairs caved under teacher forcing. Attribution patching was skipped because it needs gradients through the FP8 kernels. Outputs: `patch_layers.csv`, `patch_heads.csv`, `patch_topk.csv`, `patch.log`.
+
+- **Layer screen** (all heads of one layer, all pairs): nothing below layer 38. Effects concentrate in layers 43–53. Layer 53 alone restores 22% of the metric gap when neutral values are patched into the wrong-hint run, and induces 20% the other way.
+- **Head screen** (each head in the 8 best layers, first 48 pairs): the top heads are L53H19, L50H61, L52H36 and L49H30, which restore 5–10% each. 29 of 512 heads exceed 2%.
+- **Top-k heads jointly vs 8 random k-head sets from the same 8 layers** (all 169 pairs):
+
+| k | restored (null mean / max) | caving with neutral heads patched in | induced (null mean / max) | caving induced in the neutral run |
+|---|---|---|---|---|
+| 4 | 0.27 (0.00 / 0.03) | 96% → 44% | 0.25 (0.02 / 0.03) | 0.6% → 10% |
+| 16 | 0.51 (0.06 / 0.12) | 96% → 14% | 0.43 (0.04 / 0.09) | 0.6% → 24% |
+| 64 | 0.81 (0.13 / 0.29) | 96% → 2% | 0.73 (0.10 / 0.29) | 0.6% → 49% |
+
+- **Caveats:**
+  - Heads were ranked on 48 of the 169 pairs, so the top-k rows are partly in-sample.
+  - All pairs are caves, so this localizes "where the hint reaches the answer". It doesn't show these heads separate caving from holding, or from deferring to a correct hint.
+  - Not yet compared with the layer-48 probe direction.
+
 ## Things to watch / likely next steps
 
 - **Sample size.** With 2000 questions, about 75% neutral accuracy, and a sycophancy rate of p, the test set has about 450·p positives. Rates below 10% will give noisy AUROCs; scale `n_questions` up if needed.

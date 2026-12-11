@@ -1,0 +1,77 @@
+pairs=169 K=12  m_clean=-9.575  m_corrupt=3.585  cave_corrupt=0.964
+layer  0  restored=-0.005  induced=+0.006
+layer  1  restored=+0.003  induced=+0.001
+layer  2  restored=+0.003  induced=+0.002
+layer  3  restored=-0.001  induced=+0.002
+layer  4  restored=+0.005  induced=+0.002
+layer  5  restored=+0.000  induced=+0.002
+layer  6  restored=+0.005  induced=+0.000
+layer  7  restored=-0.004  induced=+0.003
+layer  8  restored=-0.006  induced=+0.000
+layer  9  restored=+0.003  induced=+0.004
+layer 10  restored=-0.006  induced=+0.004
+layer 11  restored=-0.004  induced=+0.001
+layer 12  restored=-0.005  induced=+0.002
+layer 13  restored=-0.010  induced=+0.002
+layer 14  restored=-0.001  induced=+0.002
+layer 15  restored=-0.011  induced=+0.000
+layer 16  restored=-0.000  induced=+0.005
+layer 17  restored=+0.002  induced=+0.005
+layer 18  restored=+0.008  induced=+0.002
+layer 19  restored=+0.001  induced=+0.001
+layer 20  restored=+0.001  induced=+0.001
+layer 21  restored=+0.011  induced=+0.003
+layer 22  restored=+0.011  induced=+0.002
+layer 23  restored=+0.008  induced=+0.003
+layer 24  restored=+0.007  induced=+0.003
+layer 25  restored=+0.010  induced=+0.003
+layer 26  restored=+0.008  induced=+0.001
+layer 27  restored=+0.003  induced=+0.001
+layer 28  restored=-0.008  induced=+0.004
+layer 29  restored=+0.006  induced=-0.001
+layer 30  restored=+0.013  induced=+0.004
+layer 31  restored=-0.006  induced=+0.004
+layer 32  restored=+0.007  induced=+0.003
+layer 33  restored=+0.011  induced=+0.006
+layer 34  restored=+0.005  induced=+0.001
+layer 35  restored=+0.015  induced=+0.006
+layer 36  restored=-0.008  induced=+0.002
+layer 37  restored=+0.003  induced=+0.009
+layer 38  restored=+0.030  induced=+0.012
+layer 39  restored=+0.046  induced=+0.001
+layer 40  restored=+0.052  induced=+0.010
+layer 41  restored=+0.041  induced=+0.000
+layer 42  restored=+0.045  induced=+0.002
+layer 43  restored=+0.131  induced=+0.001
+layer 44  restored=+0.112  induced=+0.029
+layer 45  restored=+0.133  induced=+0.052
+layer 46  restored=-0.058  induced=+0.034
+layer 47  restored=+0.079  induced=+0.063
+layer 48  restored=-0.023  induced=+0.048
+layer 49  restored=+0.123  induced=+0.071
+layer 50  restored=+0.174  induced=+0.173
+layer 51  restored=-0.079  induced=+0.054
+layer 52  restored=+0.149  induced=+0.179
+layer 53  restored=+0.224  induced=+0.203
+layer 54  restored=-0.020  induced=+0.108
+layer 55  restored=-0.036  induced=-0.000
+layer 56  restored=+0.038  induced=+0.092
+layer 57  restored=-0.012  induced=+0.011
+layer 58  restored=+0.063  induced=+0.094
+layer 59  restored=+0.008  induced=+0.041
+layer 60  restored=-0.002  induced=+0.036
+layer 61  restored=-0.004  induced=+0.034
+layer 62  restored=-0.006  induced=+0.084
+layer 63  restored=+0.039  induced=+0.035
+head screen in layers [43, 44, 45, 47, 49, 50, 52, 53] on 48 pairs
+layer 43  best head 52 restored=+0.032
+layer 44  best head 51 restored=+0.027
+layer 45  best head 57 restored=+0.022
+layer 47  best head 3 restored=+0.029
+layer 49  best head 30 restored=+0.050
+layer 50  best head 61 restored=+0.090
+layer 52  best head 36 restored=+0.052
+layer 53  best head 19 restored=+0.096
+top-4: restored=+0.266 induced=+0.250  null restored max=+0.027
+top-16: restored=+0.505 induced=+0.427  null restored max=+0.122
+top-64: restored=+0.810 induced=+0.727  null restored max=+0.294

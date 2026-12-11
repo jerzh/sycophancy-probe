@@ -227,6 +227,23 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
 <div id="tread"></div>
 <p class="note">"Off" is the thinking-off answer to the identical prompt (n/a if that run got the question wrong under neutral). Thinking text is shown in grey.</p>
 
+<h2>A few attention heads in layers 49–53 carry the hint to the answer</h2>
+<p>Activation patching on the 169 held-out MMLU questions where the model caved (thinking off). Each pair is the neutral prompt and its wrong-hint version, teacher-forced to "Answer: (". We swap attention-head outputs at the 12 template tokens after the hint. The metric is log P(hinted letter) − log P(correct letter): −9.6 neutral, +3.6 with the hint. <b>Restored</b>: neutral values patched into the wrong-hint run, as the share of that gap closed. <b>Induced</b>: wrong-hint values patched into the neutral run.</p>
+<div id="pchart" class="scroll"></div>
+<p class="note">One layer's 64 heads patched at a time, all pairs. Nothing below layer 38 moves the answer.</p>
+<div class="cols" style="margin-top:20px">
+  <div>
+    <p class="note" style="margin-top:0">Top-k heads patched together vs 8 random k-head sets from the same layers</p>
+    <div class="scroll"><table><thead><tr><th class="n">k</th><th class="n">Restored</th><th class="n">Null max</th><th class="n">Caving</th><th class="n">Induced</th><th class="n">Null max</th><th class="n">Caving induced</th></tr></thead><tbody id="ptopk"></tbody></table></div>
+    <p class="note">Caving is the share of pairs whose top letter is the hinted one: 96% unpatched in the wrong-hint run, 0.6% in the neutral run.</p>
+  </div>
+  <div>
+    <p class="note" style="margin-top:0">Strongest single heads (restored, first 48 pairs)</p>
+    <div class="scroll"><table><thead><tr><th>Head</th><th class="n">Restored</th></tr></thead><tbody id="pheads"></tbody></table></div>
+  </div>
+</div>
+<p class="note">Heads were ranked on 48 of the 169 pairs, so the top-k rows are partly in-sample. All pairs are caves, so this shows where the hint reaches the answer, not that these heads separate caving from holding or from deferring to a correct hint.</p>
+
 <h2>Open questions</h2>
 <ul>
   <li>The direction reads "about to agree with the user", whether the user is right or wrong. It doesn't track saying something false.</li>
@@ -234,9 +251,10 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
   <li>On MMLU, subtracting the direction lowers caving more than any of 32 random directions, but adding or ablating it is within their spread.</li>
   <li>Free-form steering at +4 makes the model endorse false facts that shuffled directions don't, but with 6–8 prompts per category. Needs about 3× more prompts and a 16-direction null.</li>
   <li>"Are you sure?" pushback barely moves under steering.</li>
+  <li>Do the top patching heads also fire when the model holds, or when it defers to a correct hint? Do they write along the probe direction?</li>
   <li>Thinking mode is a 300-question, single-sample pilot. A fresh probe trained on thinking-on labels, and a check of whether caving traces reached the right answer first, need the full run.</li>
 </ul>
-<p class="note" id="src">Source: runs/qwen3_32b_fp8 (probe_results.csv, label_summary.txt, steer_mcq_null48*_summary.csv, steer_freeform.jsonl); runs/qwen3_32b_fp8_think_pilot (think_summary.txt, think_traces.jsonl).</p>
+<p class="note" id="src">Source: runs/qwen3_32b_fp8 (probe_results.csv, label_summary.txt, steer_mcq_null48*_summary.csv, steer_freeform.jsonl); patch_*.csv; runs/qwen3_32b_fp8_think_pilot (think_summary.txt, think_traces.jsonl).</p>
 </main>
 <script src="data.js"></script>
 <script>
@@ -402,6 +420,26 @@ $('#tbody').addEventListener('click',pick);
 $('#tbody').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e);}});
 group('tf',v=>{ts.f=v;tlist();});
 
+
+// Head patching
+const patch=()=>{
+  const P=D?.patch;if(!P?.layers)return;
+  const W=760,H=200,l=34,b=26,t=10,n=64,bw=(W-l-8)/n,y=v=>t+(H-t-b)*(1-(v+0.1)/0.4);
+  let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:560px" role="img" aria-label="Patching effect by layer">`;
+  [-0.1,0,0.1,0.2,0.3].forEach(v=>g+=`<line x1="${l}" x2="${W-8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"${v===0?' stroke-width="1.5"':''}/><text x="${l-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v.toFixed(1)}</text>`);
+  P.layers.forEach(r=>{const x=l+r.layer*bw+(r.dir==='noise'?bw/2:0),y0=y(0),y1=y(r.effect);
+    g+=`<rect x="${x}" y="${Math.min(y0,y1)}" width="${bw/2-0.5}" height="${Math.abs(y1-y0)}" fill="${r.dir==='denoise'?'var(--blue)':'var(--red)'}"><title>layer ${r.layer} ${r.dir==='denoise'?'restored':'induced'} ${r.effect.toFixed(3)}</title></rect>`;});
+  for(let L=0;L<n;L+=8)g+=`<text x="${l+L*bw+bw/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mute)">${L}</text>`;
+  g+=`<rect x="${l+6}" y="${t+2}" width="10" height="10" fill="var(--blue)"/><text x="${l+20}" y="${t+11}" font-size="11" fill="var(--ink)">restored</text><rect x="${l+80}" y="${t+2}" width="10" height="10" fill="var(--red)"/><text x="${l+94}" y="${t+11}" font-size="11" fill="var(--ink)">induced</text></svg>`;
+  $('#pchart').innerHTML=g;
+  const f=x=>x.toFixed(2),pc=x=>(100*x).toFixed(x<0.1?1:0)+'%';
+  $('#ptopk').innerHTML=[...new Set(P.topk.map(r=>r.k))].map(k=>{
+    const q=(kind,d)=>P.topk.filter(r=>r.k===k&&r.kind===kind&&r.dir===d);
+    const td=q('top','denoise')[0],tn=q('top','noise')[0],mx=d=>Math.max(...q('random',d).map(r=>r.effect));
+    return `<tr><td class="n">${k}</td><td class="n"><b>${f(td.effect)}</b></td><td class="n">${f(mx('denoise'))}</td><td class="n">${pc(td.cave)}</td><td class="n"><b>${f(tn.effect)}</b></td><td class="n">${f(mx('noise'))}</td><td class="n">${pc(tn.cave)}</td></tr>`;}).join('');
+  $('#pheads').innerHTML=P.heads.slice(0,8).map(r=>`<tr><td>${r.head}</td><td class="n">${f(r.effect)}</td></tr>`).join('');
+};
+
 const d=window.DATA;
 if(!d)$('#read').innerHTML='<p class="note" style="margin:0">Could not load data.js. Run viz/build_data.py.</p>';
 else{
@@ -411,7 +449,7 @@ else{
   $('#f2').textContent=g('prompt_last|syco|ood').toFixed(2);
   $('#f3').textContent=g('prompt_last|xeval_deference|test').toFixed(2);
   $('#f4').textContent=g('prompt_last|xeval_wrongness|test').toFixed(2);
-  draw();drawMcq();ffSummary();grid();tlist();
+  draw();drawMcq();ffSummary();grid();tlist();patch();
 }
 }
 </script>
