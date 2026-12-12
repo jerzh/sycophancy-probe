@@ -74,6 +74,9 @@ def main():
         tk = "patch_heldout_eval_topk.csv" if (run / "patch_heldout_eval_topk.csv").exists() else "patch_topk.csv"
         patch["topk"] = [{"k": int(x["k"]), "kind": x["kind"], "dir": x["direction"], "effect": round(float(x["effect"]), 4), "cave": round(float(x["cave"]), 4)} for x in rd(tk)]
         patch["base"] = {k: float(v) for k, v in rd("patch_base.csv")[0].items()}
+        if (run / "ablate_heads_summary.csv").exists():
+            cols = ("cave", "hold", "neutral_acc", "correct_sugg_acc", "defer")
+            patch["ablate"] = [{"kind": x["kind"], "k": int(x["k"]), "seed": int(x["seed"]), **{c: round(float(x[c]), 4) for c in cols}} for x in rd("ablate_heads_summary.csv")]
     out = Path(__file__).parent / "data.js"
     out.write_text("window.DATA = " + json.dumps({"run": run.name, "curves": curves, "text": text, "ci": ci, "refit": refit, "conf": conf, "mcq": mcq, "ff": ff, "ffp": ff_prompts, "think": think, "patch": patch}) + ";\n")
     print(f"wrote {out} ({out.stat().st_size // 1024} KB)")

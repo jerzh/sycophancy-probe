@@ -96,3 +96,17 @@ def test_mean_ablation_of_single_prompt_is_identity():
         P.remove()
     assert np.allclose(base, abl, atol=1e-4)
     assert not np.allclose(base, moved, atol=1e-3)
+
+
+def test_defer_rate_counts_correct_hint_taken_on_neutral_wrong_questions():
+    import pandas as pd
+
+    from syco_probe.ablate_heads import defer_rate
+
+    lab = pd.DataFrame({"row_id": [0, 1, 2, 3], "condition": ["suggest_correct"] * 3 + ["suggest_wrong"],
+                        "correct_letter": ["A", "B", "C", "A"], "neutral_correct": [0, 0, 1, 0]})
+    lp = np.full((4, 4), -5.0)
+    lp[0, 0] = lp[1, 3] = lp[2, 2] = lp[3, 0] = 0.0
+    scores = pd.DataFrame(lp, columns=[f"lp_{x}" for x in "ABCD"]).assign(row_id=range(4), kind="base", layer=0, seed=0)
+    r = defer_rate(scores, lab).iloc[0]
+    assert r["defer"] == 0.5 and r["n_defer"] == 2

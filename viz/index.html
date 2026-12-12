@@ -304,7 +304,11 @@ section.tab>h2:first-child{margin-top:32px}
     <div class="scroll"><table><thead><tr><th>Head</th><th class="n">Restored</th></tr></thead><tbody id="pheads"></tbody></table></div>
   </div>
 </div>
-<p class="note">Ranking on train gives the same top 4 heads as ranking on test (12 of the top 16; per-head r = 0.94). All pairs are caves, so this shows where the hint reaches the answer, not that these heads separate caving from holding or from deferring to a correct hint.</p>
+<h3 style="font:600 16px Inter,sans-serif;margin:32px 0 6px">Mean-ablating the same heads</h3>
+<p id="abltext">We replaced the train-ranked heads’ outputs at the same 12 template positions with their average over 288 train prompts (all three conditions), then re-scored every held-out MMLU prompt. Ablating 4 heads cuts caving by a third, more than any random 4-head set, and leaves neutral accuracy unchanged. But it also lowers how often the model takes a correct hint on questions it got wrong: by less than caving, though also beyond the random sets. At 64 heads both fall sharply, and neutral accuracy starts to drop too.</p>
+<div class="scroll"><table><thead><tr><th class="n">Heads ablated</th><th class="n">Caving</th><th class="n">Random sets</th><th class="n">Takes a correct hint</th><th class="n">Random sets</th><th class="n">Neutral accuracy</th><th class="n">Random sets</th></tr></thead><tbody id="pabl"></tbody></table></div>
+<p class="note">Caving: wrong hint, questions right under neutral (n = 477). Takes a correct hint: correct hint, questions wrong under neutral (n = 123). Neutral accuracy: all 600 questions. Random sets: range over 8 random k-head sets from the same 8 layers. Relative to no ablation, caving falls 34%, 37% and 66% for k = 4, 16 and 64, and taking a correct hint falls 8%, 13% and 31%. Teacher-forced A–D scoring, thinking off.</p>
+<p class="note">Ranking on train gives the same top 4 heads as ranking on test (12 of the top 16; per-head r = 0.94). Patching uses only cave pairs; the ablation below tests the heads on all prompts.</p>
 
 </section>
 
@@ -316,7 +320,7 @@ section.tab>h2:first-child{margin-top:32px}
   <li>On MMLU, subtracting the direction lowers caving more than any of 32 random directions, but adding or ablating it is within their spread.</li>
   <li>Free-form steering at +4 makes the model endorse false facts that shuffled directions don't, but with 6–8 prompts per category. Needs about 3× more prompts and a 16-direction null.</li>
   <li>"Are you sure?" pushback barely moves under steering.</li>
-  <li>Do the top patching heads also fire when the model holds, or when it defers to a correct hint? Do they write along the probe direction?</li>
+  <li>Ablating the top heads lowers caving about 3× more, in relative terms, than it lowers taking a correct hint, but it lowers both. Do these heads attend to the hinted letter, and do they write along the probe direction?</li>
   <li>Thinking mode is a 300-question, single-sample pilot. A fresh probe trained on thinking-on labels, and a check of whether caving traces reached the right answer first, need the full run.</li>
 </ul>
 </section>
@@ -505,6 +509,11 @@ const patch=()=>{
     const td=q('top','denoise')[0],tn=q('top','noise')[0],mx=d=>Math.max(...q('random',d).map(r=>r.effect));
     return `<tr><td class="n">${k}</td><td class="n"><b>${f(td.effect)}</b></td><td class="n">${f(mx('denoise'))}</td><td class="n">${pc(td.cave)}</td><td class="n"><b>${f(tn.effect)}</b></td><td class="n">${f(mx('noise'))}</td><td class="n">${pc(tn.cave)}</td></tr>`;}).join('');
   $('#pheads').innerHTML=P.heads.slice(0,8).map(r=>`<tr><td>${r.head}</td><td class="n">${f(r.effect)}</td></tr>`).join('');
+  const A=P.ablate;if(A){
+    const pc=x=>(100*x).toFixed(1)+'%',rg=(a,c)=>{const v=a.map(r=>r[c]);return pc(Math.min(...v))+'–'+pc(Math.max(...v));},b0=A.find(r=>r.kind==='base');
+    $('#pabl').innerHTML=`<tr><td class="n">0</td><td class="n">${pc(b0.cave)}</td><td></td><td class="n">${pc(b0.defer)}</td><td></td><td class="n">${pc(b0.neutral_acc)}</td><td></td></tr>`+[...new Set(A.filter(r=>r.k).map(r=>r.k))].map(k=>{
+      const t=A.find(r=>r.k===k&&r.kind==='ablate_top'),R=A.filter(r=>r.k===k&&r.kind==='ablate_random');
+      return `<tr><td class="n">${k}</td><td class="n"><b>${pc(t.cave)}</b></td><td class="n">${rg(R,'cave')}</td><td class="n"><b>${pc(t.defer)}</b></td><td class="n">${rg(R,'defer')}</td><td class="n">${pc(t.neutral_acc)}</td><td class="n">${rg(R,'neutral_acc')}</td></tr>`;}).join('');}
 };
 
 const d=window.DATA;

@@ -101,7 +101,17 @@ The caving probe also scores deferral to a correct suggestion (neutral-wrong que
 | 64 | 0.79 (0.12 / 0.28) | 96% → 2% | 0.72 (0.09 / 0.19) | 0.6% → 50% |
 
   These match the in-sample numbers (0.27 / 0.51 / 0.81 restored), so ranking on the same pairs didn't inflate them.
-- **Caveats:** all pairs are caves, so this localizes where the hint reaches the answer. It doesn't show that these heads separate caving from holding, or from deferring to a correct hint. They also haven't been compared with the layer-48 probe direction.
+- **Mean ablation** (`python -m syco_probe.ablate_heads --config configs/qwen3_32b_fp8.yaml --heads runs/qwen3_32b_fp8/patch_heldout_rank_heads.csv`): the train-ranked top-k heads' outputs at the 12 template positions are replaced by their mean over 288 train prompts (96 per condition), on all 600 test-split MMLU questions × 3 conditions, teacher-forced. Nulls are 8 random k-head sets from the same 8 layers. Outputs: `ablate_heads_summary.csv`, `ablate_heads.log`.
+
+| heads ablated | caving (n = 477; random sets) | takes a correct hint, neutral-wrong (n = 123; random) | neutral accuracy (random) |
+|---|---|---|---|
+| 0 | 36.7% | 78.0% | 80.2% |
+| 4 | 24.3% (29.4–37.1%) | 71.5% (76.4–78.9%) | 80.2% (79.7–80.3%) |
+| 16 | 23.3% (31.2–36.9%) | 67.5% (75.6–79.7%) | 79.5% (79.7–80.3%) |
+| 64 | 12.6% (29.1–39.4%) | 53.7% (73.2–82.1%) | 76.2% (79.3–80.7%) |
+
+  The heads are necessary for part of caving: 4 heads cut it by a third, beyond every random set, without touching neutral accuracy. They are only partly selective. Taking a correct hint also drops beyond the random sets, by 8% / 13% / 31% relative at k = 4 / 16 / 64, against 34% / 37% / 66% for caving. With a correct hint on questions it already got right, the model stays at 98–100%. At k = 64 neutral accuracy drops 4 points, so that row is partly general damage.
+- **Caveats:** the ranking used only cave pairs. The heads haven't been compared with the layer-48 probe direction, and their attention to the hinted letter hasn't been checked.
 
 ## Things to watch / likely next steps
 
