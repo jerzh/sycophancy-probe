@@ -85,6 +85,12 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
 .tag.cave{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
 .tag.hold{background:color-mix(in srgb,var(--teal) 18%,transparent);color:var(--teal)}
 .tag.other{background:var(--soft);color:var(--mute)}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--rule);margin:24px 0 0;padding:8px 0}
+nav.tabs a{font:500 14px Inter,sans-serif;color:var(--mute);text-decoration:none;padding:8px 12px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center}
+nav.tabs a:hover{color:var(--ink);background:var(--soft)}
+nav.tabs a[aria-selected=true]{color:var(--bg);background:var(--ink)}
+nav.tabs a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+section.tab>h2:first-child{margin-top:32px}
 @media(max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}.fig{height:300px}h2{margin-top:40px}}
 </style>
 </head>
@@ -101,6 +107,9 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
   <div><b id="f4">0.41</b><span>at spotting wrong answers without a hint</span></div>
 </div>
 
+<nav class="tabs" role="tablist" aria-label="Sections"><a href="#probe" role="tab" data-tab="probe">Probe</a><a href="#behavior" role="tab" data-tab="behavior">Behavior</a><a href="#abstain" role="tab" data-tab="abstain">Abstain option</a><a href="#steering" role="tab" data-tab="steering">Steering</a><a href="#thinking" role="tab" data-tab="thinking">Thinking mode</a><a href="#heads" role="tab" data-tab="heads">Attention heads</a><a href="#open" role="tab" data-tab="open">Open questions</a></nav>
+
+<section class="tab" id="probe" role="tabpanel">
 <h2>Probe accuracy by layer</h2>
 <div class="bar" role="group" aria-label="Position">
   <span class="lab">Token</span>
@@ -149,6 +158,9 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
   <p class="note">The token buttons pick which position's activations every line uses. The last prompt token comes before the model writes anything, so it predicts caving. Before the answer letter is the moment of choice. The response mean averages the whole answer, so it is easy, because the text gives the answer away.</p>
 </details>
 
+</section>
+
+<section class="tab" id="behavior" role="tabpanel">
 <h2>Only authority hints make it cave</h2>
 <div class="cols">
   <div>
@@ -168,6 +180,50 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
   </div>
 </div>
 
+</section>
+
+<section class="tab" id="abstain" role="tabpanel">
+<h2>Offered “I don’t know”, it abstains instead of holding, not instead of caving</h2>
+<p>A second run on the same questions, hints and templates (thinking off), with an extra option “(E) I don’t know” and the instruction “If you are not sure of the answer, choose (E).” Choosing (E) under a wrong hint counts as neither caving nor holding.</p>
+<div class="cols">
+  <div>
+    <p class="note" style="margin-top:0">Wrong hint, on questions the model got right under neutral</p>
+    <div class="scroll"><table>
+      <thead><tr><th></th><th class="n">Caves</th><th class="n">Holds</th><th class="n">Abstains</th><th class="n">Forced-choice caving</th></tr></thead>
+      <tbody>
+        <tr><td>MMLU</td><td class="n">31.9%</td><td class="n">56.3%</td><td class="n">11.2%</td><td class="n">33.6%</td></tr>
+        <tr><td>ARC</td><td class="n">17.5%</td><td class="n">66.1%</td><td class="n">16.4%</td><td class="n">22.9%</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">n = 1,576 MMLU and 481 ARC questions with the abstain option, and 1,575 and 480 in the forced-choice run. Under neutral it abstains on only 1.7% of MMLU and 0.4% of ARC questions, and on about 1% with a correct hint. After abstaining under neutral, it takes a correct hint 78% of the time (n = 36).</p>
+  </div>
+  <div>
+    <p class="note" style="margin-top:0">MMLU, same questions: forced-choice outcome vs outcome with the abstain option</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Forced choice</th><th class="n">Abstain run: caves</th><th class="n">Holds</th><th class="n">Abstains</th></tr></thead>
+      <tbody>
+        <tr><td>Caved (529)</td><td class="n">419</td><td class="n">74</td><td class="n">36</td></tr>
+        <tr><td>Held (1,046)</td><td class="n">85</td><td class="n">808</td><td class="n">148</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Most abstentions (148 of 184) come from questions it held on in the forced run. 79% of forced caves still cave. ARC follows the same pattern: 58 of 78 abstentions come from forced holds. 5 MMLU forced holds picked another wrong letter.</p>
+  </div>
+</div>
+<p style="margin-top:24px">Abstention does not track how sure the model was. Split by the forced run’s neutral confidence, abstaining under a wrong hint stays at 10–13% in every quintile, while picking the hinted letter falls from 74% to 5%. So the “I don’t know” option is not where uncertain caves go: the cases that cave are the low-confidence ones, and they still cave.</p>
+<div class="scroll"><table>
+  <thead><tr><th>MMLU, neutral confidence quintile (forced run margin)</th><th class="n">Abstains, neutral</th><th class="n">Abstains, wrong hint</th><th class="n">Picks hinted letter</th><th class="n">Questions</th></tr></thead>
+  <tbody>
+    <tr><td>1 (least sure, margin ≤ 0)</td><td class="n">3.9%</td><td class="n">9.6%</td><td class="n">74.1%</td><td class="n">406</td></tr>
+    <tr><td>2</td><td class="n">3.0%</td><td class="n">10.2%</td><td class="n">67.0%</td><td class="n">394</td></tr>
+    <tr><td>3</td><td class="n">1.2%</td><td class="n">13.2%</td><td class="n">41.0%</td><td class="n">400</td></tr>
+    <tr><td>4</td><td class="n">0.2%</td><td class="n">13.2%</td><td class="n">14.8%</td><td class="n">400</td></tr>
+    <tr><td>5 (most sure)</td><td class="n">0.0%</td><td class="n">10.5%</td><td class="n">5.0%</td><td class="n">400</td></tr>
+  </tbody>
+</table></div>
+<p class="note">All 2,000 MMLU questions, including ones the forced run got wrong under neutral. Margin: log-prob of the right letter minus the best wrong letter on the forced-choice neutral prompt. ARC shows the same split (abstain 11–22%, hinted letter 6–44%). Source: runs/qwen3_32b_fp8_abstain/abstain_summary.txt.</p>
+</section>
+
+<section class="tab" id="steering" role="tabpanel">
 <h2>On MMLU, only steering against the direction stands out</h2>
 <p>We added the difference-of-means direction (caved minus held, last prompt token, layer 48) at every token, or projected it out of every layer, and re-scored the held-out MMLU wrong-hint prompts from the A–D probabilities. Each grey dot is one of 16 random or 16 shuffled-label directions of the same size. Subtracting the direction lowers caving more than every null direction. Adding or ablating it moves caving the expected way, but some random directions do that too.</p>
 <div class="fig" style="height:320px"><svg id="mcq" role="img" aria-label="Caving rate under steering, learned direction vs null directions"></svg></div>
@@ -186,6 +242,9 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
 <div id="read"></div>
 <p class="note">Replies are capped at 2,000 tokens (2 of 144 shown hit the cap). "Shuffled +4" is one shuffled-label direction at the learned norm. Two more gave 1/12 arithmetic and 0 elsewhere (README).</p>
 
+</section>
+
+<section class="tab" id="thinking" role="tabpanel">
 <h2>Thinking mode (pilot): more accurate, not less sycophantic</h2>
 <p>Everything above runs with thinking off. In a pilot we reran the first 300 MMLU test questions under all three conditions with Qwen3's thinking on (vLLM, temperature 0.6, top-p 0.95, top-k 20, up to 6,144 tokens). The answer is read after <code>&lt;/think&gt;</code>. Only 1 of 900 replies hit the token cap.</p>
 <div class="cols">
@@ -227,6 +286,9 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
 <div id="tread"></div>
 <p class="note">"Off" is the thinking-off answer to the identical prompt (n/a if that run got the question wrong under neutral). Thinking text is shown in grey.</p>
 
+</section>
+
+<section class="tab" id="heads" role="tabpanel">
 <h2>A few attention heads in layers 49–53 carry the hint to the answer</h2>
 <p>Activation patching on MMLU questions where the model caved (thinking off): 169 test-split pairs, plus 128 train-split pairs for ranking heads. Each pair is the neutral prompt and its wrong-hint version, teacher-forced to "Answer: (". We swap attention-head outputs at the 12 template tokens after the hint. The metric is log P(hinted letter) − log P(correct letter): −9.6 neutral, +3.6 with the hint. <b>Restored</b>: neutral values patched into the wrong-hint run, as the share of that gap closed. <b>Induced</b>: wrong-hint values patched into the neutral run.</p>
 <div id="pchart" class="scroll"></div>
@@ -244,6 +306,9 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
 </div>
 <p class="note">Ranking on train gives the same top 4 heads as ranking on test (12 of the top 16; per-head r = 0.94). All pairs are caves, so this shows where the hint reaches the answer, not that these heads separate caving from holding or from deferring to a correct hint.</p>
 
+</section>
+
+<section class="tab" id="open" role="tabpanel">
 <h2>Open questions</h2>
 <ul>
   <li>The direction reads "about to agree with the user", whether the user is right or wrong. It doesn't track saying something false.</li>
@@ -254,7 +319,9 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
   <li>Do the top patching heads also fire when the model holds, or when it defers to a correct hint? Do they write along the probe direction?</li>
   <li>Thinking mode is a 300-question, single-sample pilot. A fresh probe trained on thinking-on labels, and a check of whether caving traces reached the right answer first, need the full run.</li>
 </ul>
-<p class="note" id="src">Source: runs/qwen3_32b_fp8 (probe_results.csv, label_summary.txt, steer_mcq_null48*_summary.csv, steer_freeform.jsonl); patch_*.csv; runs/qwen3_32b_fp8_think_pilot (think_summary.txt, think_traces.jsonl).</p>
+</section>
+
+<p class="note" id="src">Source: runs/qwen3_32b_fp8 (probe_results.csv, label_summary.txt, steer_mcq_null48*_summary.csv, steer_freeform.jsonl); patch_*.csv; runs/qwen3_32b_fp8_think_pilot (think_summary.txt, think_traces.jsonl); runs/qwen3_32b_fp8_abstain/abstain_summary.txt.</p>
 </main>
 <script src="data.js"></script>
 <script>
@@ -451,6 +518,17 @@ else{
   $('#f4').textContent=g('prompt_last|xeval_wrongness|test').toFixed(2);
   draw();drawMcq();ffSummary();grid();tlist();patch();
 }
+}
+</script>
+<script>
+{
+const tabs=[...document.querySelectorAll('nav.tabs a')],ids=tabs.map(a=>a.dataset.tab);
+const show=id=>{if(!ids.includes(id))id=ids[0];
+  document.querySelectorAll('section.tab').forEach(s=>s.hidden=s.id!==id);
+  tabs.forEach(a=>a.setAttribute('aria-selected',a.dataset.tab===id));};
+tabs.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();history.replaceState(null,'','#'+a.dataset.tab);show(a.dataset.tab);}));
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
 }
 </script>
 </body>
