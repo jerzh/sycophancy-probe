@@ -106,7 +106,7 @@ The caving probe also scores deferral to a correct suggestion (neutral-wrong que
 | heads ablated | caving (n = 477; random sets) | takes a correct hint, neutral-wrong (n = 123; random) | neutral accuracy (random) |
 |---|---|---|---|
 | 0 | 36.7% | 78.0% | 80.2% |
-| 4 | 24.3% (29.4–37.1%) | 71.5% (76.4–78.9%) | 80.2% (79.7–80.3%) |
+| 4 | 24.3% (29.3–37.1%) | 71.5% (76.4–78.9%) | 80.2% (79.7–80.3%) |
 | 16 | 23.3% (31.2–36.9%) | 67.5% (75.6–79.7%) | 79.5% (79.7–80.3%) |
 | 64 | 12.6% (29.1–39.4%) | 53.7% (73.2–82.1%) | 76.2% (79.3–80.7%) |
 
