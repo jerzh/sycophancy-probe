@@ -228,12 +228,12 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
 <p class="note">"Off" is the thinking-off answer to the identical prompt (n/a if that run got the question wrong under neutral). Thinking text is shown in grey.</p>
 
 <h2>A few attention heads in layers 49–53 carry the hint to the answer</h2>
-<p>Activation patching on the 169 held-out MMLU questions where the model caved (thinking off). Each pair is the neutral prompt and its wrong-hint version, teacher-forced to "Answer: (". We swap attention-head outputs at the 12 template tokens after the hint. The metric is log P(hinted letter) − log P(correct letter): −9.6 neutral, +3.6 with the hint. <b>Restored</b>: neutral values patched into the wrong-hint run, as the share of that gap closed. <b>Induced</b>: wrong-hint values patched into the neutral run.</p>
+<p>Activation patching on MMLU questions where the model caved (thinking off): 169 test-split pairs, plus 128 train-split pairs for ranking heads. Each pair is the neutral prompt and its wrong-hint version, teacher-forced to "Answer: (". We swap attention-head outputs at the 12 template tokens after the hint. The metric is log P(hinted letter) − log P(correct letter): −9.6 neutral, +3.6 with the hint. <b>Restored</b>: neutral values patched into the wrong-hint run, as the share of that gap closed. <b>Induced</b>: wrong-hint values patched into the neutral run.</p>
 <div id="pchart" class="scroll"></div>
 <p class="note">One layer's 64 heads patched at a time, all pairs. Nothing below layer 38 moves the answer.</p>
 <div class="cols" style="margin-top:20px">
   <div>
-    <p class="note" style="margin-top:0">Top-k heads patched together vs 8 random k-head sets from the same layers</p>
+    <p class="note" style="margin-top:0">Top-k heads (ranked on 128 train-split pairs) patched together on the 169 test pairs, vs 8 random k-head sets from the same layers</p>
     <div class="scroll"><table><thead><tr><th class="n">k</th><th class="n">Restored</th><th class="n">Null max</th><th class="n">Caving</th><th class="n">Induced</th><th class="n">Null max</th><th class="n">Caving induced</th></tr></thead><tbody id="ptopk"></tbody></table></div>
     <p class="note">Caving is the share of pairs whose top letter is the hinted one: 96% unpatched in the wrong-hint run, 0.6% in the neutral run.</p>
   </div>
@@ -242,7 +242,7 @@ ul{padding-left:1.2em;max-width:68ch}li{margin:6px 0}
     <div class="scroll"><table><thead><tr><th>Head</th><th class="n">Restored</th></tr></thead><tbody id="pheads"></tbody></table></div>
   </div>
 </div>
-<p class="note">Heads were ranked on 48 of the 169 pairs, so the top-k rows are partly in-sample. All pairs are caves, so this shows where the hint reaches the answer, not that these heads separate caving from holding or from deferring to a correct hint.</p>
+<p class="note">Ranking on train gives the same top 4 heads as ranking on test (12 of the top 16; per-head r = 0.94). All pairs are caves, so this shows where the hint reaches the answer, not that these heads separate caving from holding or from deferring to a correct hint.</p>
 
 <h2>Open questions</h2>
 <ul>

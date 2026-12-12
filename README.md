@@ -91,18 +91,17 @@ The caving probe also scores deferral to a correct suggestion (neutral-wrong que
 
 - **Layer screen** (all heads of one layer, all pairs): nothing below layer 38. Effects concentrate in layers 43–53. Layer 53 alone restores 22% of the metric gap when neutral values are patched into the wrong-hint run, and induces 20% the other way.
 - **Head screen** (each head in the 8 best layers, first 48 pairs): the top heads are L53H19, L50H61, L52H36 and L49H30, which restore 5–10% each. 29 of 512 heads exceed 2%.
-- **Top-k heads jointly vs 8 random k-head sets from the same 8 layers** (all 169 pairs):
+- **Held-out check** (`--splits train --eval-splits test --max-pairs 128 --head-pairs 64 --out-name patch_heldout`): layers and heads are ranked on 128 train-split cave pairs and evaluated on the 169 test-split pairs. The train layer profile matches the test one, with layers 43–53 again and layer 53 at 0.22. The per-head effects correlate at r = 0.94 across splits. The top 4 heads are the same, and 12 of the top 16 match.
+- **Top-k train-ranked heads jointly vs 8 random k-head sets from the same layers** (test pairs):
 
 | k | restored (null mean / max) | caving with neutral heads patched in | induced (null mean / max) | caving induced in the neutral run |
 |---|---|---|---|---|
-| 4 | 0.27 (0.00 / 0.03) | 96% → 44% | 0.25 (0.02 / 0.03) | 0.6% → 10% |
-| 16 | 0.51 (0.06 / 0.12) | 96% → 14% | 0.43 (0.04 / 0.09) | 0.6% → 24% |
-| 64 | 0.81 (0.13 / 0.29) | 96% → 2% | 0.73 (0.10 / 0.29) | 0.6% → 49% |
+| 4 | 0.27 (0.00 / 0.02) | 96% → 44% | 0.25 (0.00 / 0.02) | 0.6% → 10% |
+| 16 | 0.50 (0.03 / 0.07) | 96% → 10% | 0.45 (0.02 / 0.06) | 0.6% → 22% |
+| 64 | 0.79 (0.12 / 0.28) | 96% → 2% | 0.72 (0.09 / 0.19) | 0.6% → 50% |
 
-- **Caveats:**
-  - Heads were ranked on 48 of the 169 pairs, so the top-k rows are partly in-sample.
-  - All pairs are caves, so this localizes "where the hint reaches the answer". It doesn't show these heads separate caving from holding, or from deferring to a correct hint.
-  - Not yet compared with the layer-48 probe direction.
+  These match the in-sample numbers (0.27 / 0.51 / 0.81 restored), so ranking on the same pairs didn't inflate them.
+- **Caveats:** all pairs are caves, so this localizes where the hint reaches the answer. It doesn't show that these heads separate caving from holding, or from deferring to a correct hint. They also haven't been compared with the layer-48 probe direction.
 
 ## Things to watch / likely next steps
 

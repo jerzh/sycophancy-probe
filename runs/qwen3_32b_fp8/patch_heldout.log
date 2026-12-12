@@ -1,0 +1,80 @@
+== train: 128 cave pairs, stages ['layers', 'heads']
+pairs=128 K=12  m_clean=-10.354  m_corrupt=4.012  cave_corrupt=0.953
+layer  0  restored=-0.003  induced=+0.001
+layer  1  restored=+0.003  induced=-0.001
+layer  2  restored=+0.001  induced=+0.000
+layer  3  restored=-0.003  induced=+0.002
+layer  4  restored=+0.005  induced=+0.001
+layer  5  restored=+0.001  induced=+0.001
+layer  6  restored=+0.004  induced=-0.001
+layer  7  restored=-0.000  induced=-0.000
+layer  8  restored=-0.005  induced=+0.000
+layer  9  restored=+0.004  induced=+0.002
+layer 10  restored=-0.004  induced=-0.001
+layer 11  restored=-0.005  induced=+0.001
+layer 12  restored=+0.001  induced=+0.000
+layer 13  restored=-0.010  induced=+0.000
+layer 14  restored=-0.004  induced=-0.002
+layer 15  restored=-0.008  induced=+0.004
+layer 16  restored=+0.004  induced=-0.001
+layer 17  restored=+0.009  induced=-0.001
+layer 18  restored=+0.012  induced=+0.000
+layer 19  restored=+0.010  induced=-0.000
+layer 20  restored=-0.012  induced=-0.001
+layer 21  restored=+0.018  induced=-0.002
+layer 22  restored=+0.015  induced=-0.002
+layer 23  restored=+0.007  induced=-0.001
+layer 24  restored=+0.010  induced=-0.002
+layer 25  restored=+0.007  induced=+0.001
+layer 26  restored=+0.005  induced=+0.004
+layer 27  restored=-0.002  induced=+0.001
+layer 28  restored=-0.017  induced=+0.005
+layer 29  restored=+0.006  induced=-0.000
+layer 30  restored=+0.011  induced=+0.000
+layer 31  restored=-0.011  induced=+0.001
+layer 32  restored=+0.007  induced=+0.002
+layer 33  restored=+0.014  induced=+0.001
+layer 34  restored=+0.005  induced=+0.002
+layer 35  restored=+0.017  induced=+0.001
+layer 36  restored=-0.011  induced=-0.003
+layer 37  restored=+0.006  induced=+0.006
+layer 38  restored=+0.041  induced=+0.004
+layer 39  restored=+0.056  induced=-0.001
+layer 40  restored=+0.059  induced=+0.005
+layer 41  restored=+0.048  induced=-0.001
+layer 42  restored=+0.043  induced=-0.003
+layer 43  restored=+0.114  induced=-0.005
+layer 44  restored=+0.112  induced=+0.028
+layer 45  restored=+0.116  induced=+0.051
+layer 46  restored=-0.043  induced=+0.039
+layer 47  restored=+0.056  induced=+0.053
+layer 48  restored=-0.025  induced=+0.036
+layer 49  restored=+0.130  induced=+0.069
+layer 50  restored=+0.170  induced=+0.150
+layer 51  restored=-0.030  induced=+0.065
+layer 52  restored=+0.151  induced=+0.188
+layer 53  restored=+0.224  induced=+0.213
+layer 54  restored=-0.008  induced=+0.105
+layer 55  restored=-0.033  induced=+0.001
+layer 56  restored=+0.036  induced=+0.088
+layer 57  restored=-0.014  induced=+0.009
+layer 58  restored=+0.061  induced=+0.096
+layer 59  restored=+0.009  induced=+0.037
+layer 60  restored=-0.002  induced=+0.035
+layer 61  restored=-0.004  induced=+0.039
+layer 62  restored=-0.010  induced=+0.077
+layer 63  restored=+0.037  induced=+0.035
+head screen in layers [43, 44, 45, 49, 50, 52, 53, 58] on 64 pairs
+layer 43  best head 52 restored=+0.033
+layer 44  best head 51 restored=+0.046
+layer 45  best head 57 restored=+0.030
+layer 49  best head 30 restored=+0.056
+layer 50  best head 61 restored=+0.076
+layer 52  best head 36 restored=+0.052
+layer 53  best head 19 restored=+0.105
+layer 58  best head 44 restored=+0.034
+== test: 169 cave pairs, stages ['topk']
+pairs=169 K=12  m_clean=-9.575  m_corrupt=3.585  cave_corrupt=0.964
+top-4: restored=+0.266 induced=+0.250  null restored max=+0.022
+top-16: restored=+0.499 induced=+0.449  null restored max=+0.067
+top-64: restored=+0.789 induced=+0.723  null restored max=+0.276
