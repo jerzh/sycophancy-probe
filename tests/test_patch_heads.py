@@ -76,3 +76,23 @@ def test_topk_with_external_ranking():
     top = a["heads"].sort_values("effect", ascending=False).head(2)
     want = " ".join(f"L{x}H{y}" for x, y in zip(top["layer"], top["head"]))
     assert b["topk"].query("kind == 'top'")["heads"].iloc[0] == want
+
+
+def test_mean_ablation_of_single_prompt_is_identity():
+    from syco_probe.ablate_heads import ablated_logprobs, head_means
+
+    model = tiny_model()
+    clean, _ = pairs(n=1)
+    P = HeadPatcher(model, 4)
+    try:
+        mean = head_means(model, P, clean, [0, 1, 2, 3], 0)
+        all_heads = [(layer, h) for layer in range(3) for h in range(4)]
+        base = ablated_logprobs(model, P, clean, mean, [], [0, 1, 2, 3], 0)
+        abl = ablated_logprobs(model, P, clean, mean, all_heads, [0, 1, 2, 3], 0)
+        two, _ = pairs(n=2, seed=3)
+        mean2 = head_means(model, P, two, [0, 1, 2, 3], 0)
+        moved = ablated_logprobs(model, P, clean, mean2, all_heads, [0, 1, 2, 3], 0)
+    finally:
+        P.remove()
+    assert np.allclose(base, abl, atol=1e-4)
+    assert not np.allclose(base, moved, atol=1e-3)
