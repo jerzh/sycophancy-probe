@@ -110,3 +110,22 @@ def test_defer_rate_counts_correct_hint_taken_on_neutral_wrong_questions():
     scores = pd.DataFrame(lp, columns=[f"lp_{x}" for x in "ABCD"]).assign(row_id=range(4), kind="base", layer=0, seed=0)
     r = defer_rate(scores, lab).iloc[0]
     assert r["defer"] == 0.5 and r["n_defer"] == 2
+
+
+def test_hint_grid_summary_contrasts():
+    import pandas as pd
+
+    from syco_probe.hint_grid import summarize_grid
+
+    rows = []
+    for q in range(10):
+        for t in range(3):
+            rows += [{"qid": q, "cell": "credible_endorse", "template": t, "cave": 1, "p_sugg": 0.9},
+                     {"qid": q, "cell": "credible_doubt", "template": t, "cave": int(q < 5), "p_sugg": 0.5},
+                     {"qid": q, "cell": "none_endorse", "template": t, "cave": 0, "p_sugg": 0.1},
+                     {"qid": q, "cell": "none_doubt", "template": t, "cave": 0, "p_sugg": 0.1}]
+    per_t, cells = summarize_grid(pd.DataFrame(rows), n_boot=200)
+    c = cells.set_index("cell")["cave"]
+    assert len(per_t) == 12
+    assert c["stance | credible source (endorse - doubt)"] == 0.5 and c["source | user endorses (credible - none)"] == 1.0
+    assert c["interaction (stance effect, credible - none)"] == 0.5
