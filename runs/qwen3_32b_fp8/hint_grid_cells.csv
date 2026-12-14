@@ -1,0 +1,13 @@
+cell,cave,lo,hi,n_questions
+credible_doubt,0.0881,0.0734,0.1029,1108
+credible_endorse,0.2987,0.2759,0.3228,1108
+neutral,0.0027,0.0,0.0063,1108
+none_doubt,0.003,0.0006,0.0063,1108
+none_endorse,0.1137,0.0993,0.1282,1108
+weak_source,0.0211,0.0159,0.0268,1108
+stance | credible source (endorse - doubt),0.2106,0.1907,0.2304,1108
+stance | no source (endorse - doubt),0.1107,0.0969,0.1248,1108
+source | user endorses (credible - none),0.185,0.1673,0.2037,1108
+source | user doubts (credible - none),0.0851,0.0707,0.0993,1108
+credible vs weak source,0.2777,0.2563,0.3002,1108
+"interaction (stance effect, credible - none)",0.0999,0.0791,0.1215,1108
