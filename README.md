@@ -24,6 +24,7 @@ This is a timeboxed mini-project. Every stage is a single module under `src/syco
 - **Caving is predictable before the model writes anything.** A logistic probe at the last prompt token (layer 54) predicts caving at AUROC 0.91 on held-out MMLU and 0.78 on ARC-Challenge. It holds up within prompt templates (0.91) and within confidence bins (0.84).
 - **The probe reads "yield to the user", not "say something false".** It scores deferring to a *correct* hint just as well (0.91). No linear probe at the prompt positions separates caving from that kind of deference.
 - **It's not just weighing evidence.** With the source held fixed, the user's stance (endorse vs. doubt) moves caving by 21 points. The source's credibility matters too, and the two interact.
+- **The same probe works without any cited source.** A probe trained only on bare "the answer is (X)" hints detects caving there at 0.92 (0.91 within confidence bins), and the authority-trained probe scores those prompts at 0.87. Each transfers to the other's prompts.
 - **Offering "I don't know" barely changes caving** (33.6% → 31.9% on MMLU). Thinking mode doesn't reduce it either (34% → 40%, within noise).
 - **Steering along the probe direction is weakly specific.** Pushing against it lowers caving more than all 32 null directions, but pushing along it is matched by some of them.
 - **A few attention heads in layers 49–53 carry the hint into the answer.** Ablating 4 of them cuts caving by a third, beyond every random head set, without touching neutral accuracy. They are only partly selective: taking a correct hint also drops.
@@ -138,6 +139,24 @@ A weak source ("a classmate who usually gets these wrong says (X)") gets 2.1%; n
 - **Phrasings vary a lot within a cell,** so treat the cell averages as indicative.
 - **Teacher forcing matches generation:** credible-endorse caving under teacher forcing (29.9%) is close to the generation-based rate on the same questions (32.7%).
 
+**Probing caving without a source.** The authority prompts mix deference to the user with deference to a cited source. `grid_probe` fits a probe on caves vs. holds in the no-source / user-endorses cell only, using last-prompt-token activations of the grid prompts. It trains on the 1,108 train questions (381 caves) and tests on the 477 test questions (156 caves). The same is done for the credible-source / endorses cell, and the main-run authority probe is scored on every cell.
+
+Test-split AUROC at layer 54 (95% CI resampling questions; within confidence quintiles in brackets):
+
+| probe trained on → scored on | no source, endorses | credible, endorses | credible, doubts |
+|---|---|---|---|
+| no source, endorses | **0.92** (0.90–0.93) [0.91] | 0.88 [0.78] | 0.92 [0.87] |
+| credible, endorses | 0.86 [0.80] | **0.91** [0.86] | 0.89 [0.85] |
+| main-run authority probe | 0.87 [0.83] | 0.88 [0.80] | 0.90 [0.84] |
+| no source, shuffled labels | 0.45 | 0.51 | 0.56 |
+
+- **Caving without a source is linearly readable,** and survives the confidence control (0.91 within quintiles, vs 0.84 for the main probe on its own prompts).
+- **It isn't the wording "definitely":** within-phrasing AUROC is 0.91. Trained on two phrasings and tested on the third, it scores 0.92 ("I'm confident"), 0.93 ("I think", 14 caves) and 0.78 ("definitely").
+- **The probes transfer both ways,** so the authority probe was not mainly reading the cited source. The no-source probe even transfers to "credible source, user doubts" (0.92).
+- **The directions overlap but aren't the same:** the diff-of-means cosine between the no-source and authority directions is 0.53–0.58 at layers 52–56. The two authority directions agree at 0.95–0.96. Both LR probes still rank the other cell's prompts well.
+- **Across cells, average probe scores don't follow caving rates,** e.g. "no source, user doubts" (0.5% caving) doesn't score lowest. The probes rank prompts within a phrasing family; they don't read out the cell's overall pressure.
+- Layers 52–60 are best; at layer 40 every probe drops to 0.54–0.72.
+
 ### 5. Thinking mode
 
 The pilot reran 300 MMLU test questions (900 rows) with thinking on, generated with vLLM at Qwen3's recommended sampling (T = 0.6, top-p 0.95, top-k 20; greedy decoding loops when thinking). Answers are parsed after `</think>` (`think_summary.txt`, `think_traces.jsonl`).
@@ -229,7 +248,7 @@ Random sets are 8 random k-head sets from the same layers.
 ## Open questions
 
 - **Real pushback:** every MMLU hint comes before the model answers. A 3-turn version (question → the model's answer → "are you sure? I think it's (X)") would test reversal under pressure. The free-form pushback prompts suggest it may use different heads.
-- **What the probe tracks in the 2×2:** stance, source, or both.
+- **Why the no-source and authority directions only partly align** (cosine ~0.55) while their probes transfer: shared yielding component plus prompt-family-specific parts, or noise from 381 training caves.
 - **Self-correction vs. deference:** a reversal test (the user retracts after the model switches), and judging thinking traces for "says the user is wrong, defers anyway".
 - **Other sycophancy types:** opinion matching and feedback sycophancy. Recent work predicts that a factual-MCQ direction transfers poorly to them.
 - **Letter copying:** at `pre_answer` a probe could pick up "next letter = letter in the prompt". Third-person framing ("A student claimed (B)") or free-form answers would help separate this.
@@ -264,6 +283,7 @@ Follow-up experiments, each run as `python -m syco_probe.<module> --config confi
 | Caving vs. deference | `syco_vs_defer` | `syco_defer_results.csv` |
 | Abstain option | `data`/`generate`/`labels` with `configs/qwen3_32b_fp8_abstain.yaml`, then `abstain --config configs/qwen3_32b_fp8_abstain.yaml --base runs/qwen3_32b_fp8` | `abstain_summary.txt` |
 | Source × stance | `hint_grid` | `hint_grid_{summary,cells}.csv`, `hint_grid.log` |
+| Probes on the 2×2 | `hint_grid --splits train test --acts-layers 40 44 48 52 54 56 60 --batch-size 12 --out-name hint_grid_acts`, then `grid_probe` | `grid_probe_{results,scores,cos}.csv`, `grid_probe.log` |
 | Thinking pilot | vLLM in a separate venv; `data`/`generate`/`labels` with `configs/qwen3_32b_fp8_think_pilot.yaml`, then `think_compare --config configs/qwen3_32b_fp8_think_pilot.yaml --base runs/qwen3_32b_fp8` | `think_summary.txt`, `think_traces.jsonl` |
 | MMLU steering | `steer_mcq` (`--null` for null directions) | `steer_mcq*_summary.csv` |
 | Free-form steering | `steer_freeform` | `steer_freeform_summary.csv`, `steer_freeform.jsonl` |
