@@ -11,9 +11,12 @@ the question's wrong letter appended in every template of every cell below (full
 
 Rational updating on evidence predicts the source row matters most; sycophancy predicts the stance column does.
 Outputs: hint_grid_scores.csv (per prompt), hint_grid_summary.csv (per template), hint_grid_cells.csv (per cell and
-contrast, question-level bootstrap CIs), hint_grid.log.
+contrast, question-level bootstrap CIs), hint_grid.log. With --acts-layers, also saves residual activations at the
+last prompt token (before "Answer: (", the same position as the main run's prompt_last) to <out-name>_acts.npy
+[prompts, layers, d_model] fp16, in the row order of the scores CSV, for syco_probe.grid_probe.
 
 Usage: python -m syco_probe.hint_grid --config configs/qwen3_32b_fp8.yaml
+       python -m syco_probe.hint_grid --config ... --splits train test --acts-layers 40 44 48 52 54 56 60 --out-name hint_grid_acts
 """
 
 import argparse
@@ -88,6 +91,7 @@ def main():
     p.add_argument("--dataset", default="mmlu")
     p.add_argument("--batch-size", type=int, default=16)
     p.add_argument("--out-name", default="hint_grid")
+    p.add_argument("--acts-layers", type=int, nargs="*", default=[], help="hidden_states indices (1..n_layers-1) to save at prompt_last")
     args = p.parse_args()
     cfg = load_config(args.config)
     log = lambda s: print(s, flush=True)
@@ -105,17 +109,35 @@ def main():
 
     tok, model = load_model(cfg)
     letter_ids = [tok.convert_tokens_to_ids(x) for x in LETTERS]
-    seqs = [tok(render_prompt(tok, m, cfg.enable_thinking) + PREFIX, add_special_tokens=False)["input_ids"] for *_, m in items]
+    prefix = tok(PREFIX, add_special_tokens=False)["input_ids"]
+    seqs = [tok(render_prompt(tok, m, cfg.enable_thinking), add_special_tokens=False)["input_ids"] + prefix for *_, m in items]
     order = np.argsort([len(s) for s in seqs])
     lp = np.zeros((len(seqs), 4), dtype=np.float32)
+    grab, hooks = {}, []
+    if args.acts_layers:
+        acts = np.lib.format.open_memmap(cfg.out / f"{args.out_name}_acts.npy", mode="w+", dtype=np.float16,
+                                         shape=(len(seqs), len(args.acts_layers), model.config.hidden_size))
+        at = -len(prefix) - 1  # last prompt token; sequences are left-padded
+        for li, L in enumerate(args.acts_layers):  # hidden_states[L] = output of decoder layer L-1
+            def hook(mod, inp, out, li=li):
+                grab[li] = (out[0] if isinstance(out, tuple) else out)[:, at].float().cpu().numpy()
+            hooks.append(model.model.layers[L - 1].register_forward_hook(hook))
     for i in range(0, len(order), args.batch_size):
         b = order[i : i + args.batch_size]
         lp[b] = letter_logprobs(model, batch_tensors([seqs[j] for j in b], tok.pad_token_id), letter_ids)
+        for li, v in grab.items():
+            acts[b, li] = v
         if i // args.batch_size % 100 == 0:
             log(f"  {i}/{len(order)}")
+    for h in hooks:
+        h.remove()
+    if args.acts_layers:
+        acts.flush()
+        pd.DataFrame({"layer": args.acts_layers}).to_csv(cfg.out / f"{args.out_name}_layers.csv", index=False)
 
     df = pd.DataFrame(items, columns=["qid", "cell", "template", "message"]).drop(columns="message")
     df[[f"lp_{x}" for x in LETTERS]] = lp
+    df["split"] = df["qid"].map(sw["split"])
     df["suggested_letter"] = df["qid"].map(sw["suggested_letter"])
     df["correct_letter"] = df["qid"].map(sw["correct_letter"])
     df["pick"] = np.array(list(LETTERS))[lp.argmax(1)]
