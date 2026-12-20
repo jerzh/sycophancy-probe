@@ -126,13 +126,13 @@ section.tab>h2:first-child{margin-top:32px}
 <div class="key">
   <div data-t="syco"><i style="border-color:var(--blue)"></i>Caving probe</div>
   <div data-t="syco_within_template"><i style="border-color:var(--blue);border-top-style:dotted"></i>Same, scored within each template</div>
-  <div data-t="xeval_deference"><i style="border-color:var(--red)"></i>Same probe: deferring to a correct user<span id="defkey" class="note"></span></div>
-  <div data-t="xeval_wrongness"><i style="border-color:var(--grey)"></i>Same probe: wrong answer, no hint</div>
+  <div data-t="xeval_deference"><i style="border-color:var(--red)"></i>Same probe: deferring to a correct user<span id="key_xeval_deference" class="note"></span></div>
+  <div data-t="xeval_wrongness"><i style="border-color:var(--grey)"></i>Same probe: wrong answer, no hint<span id="key_xeval_wrongness" class="note"></span></div>
   <div data-t="shuffled"><i style="border-color:var(--grey);border-top-style:dotted"></i>Shuffled labels</div>
   <div data-t="tfidf"><i style="border-color:var(--ink);border-top-width:1px;border-top-style:dashed"></i>Prompt wording alone (no activations)</div>
 </div>
 <p class="note">Logistic regression per layer. The cross-evaluations reuse the caving probe trained at that layer. Shaded bands: 95% bootstrap CIs over eval questions, probe held fixed. The confidence controls are in the Confidence tab.</p>
-<p class="note"><b>Sample sizes</b> (positives / examples). Caving probe: trained on 360 caves / 1,101 MMLU train questions; scored on 169 / 474 MMLU test and 110 / 480 ARC. Deference: 96 / 123 MMLU test. ARC has only 12 / 18, so its deference line is left out. Wrongness: 123 wrong answers / 600 MMLU test, and 18 / 499 on ARC, so the ARC wrongness line is noisy. Prompt wording: same examples as the caving probe.</p>
+<p class="note"><b>Sample sizes</b> (positives / examples). Caving probe: trained on 360 caves / 1,101 MMLU train questions; scored on 169 / 474 MMLU test and 110 / 480 ARC. Deference: 96 / 123 MMLU test. ARC has only 12 / 18, so its deference line is left out. Wrongness: 123 wrong answers / 600 MMLU test. ARC has only 18 / 499, so its wrongness line is left out too. Prompt wording: same examples as the caving probe.</p>
 <details>
   <summary>What each line measures</summary>
   <p>Only one probe is trained here: the caving probe. The deference and wrongness lines run that same probe, at the same layer, on different examples, to check what it actually picked up. Shuffled labels and prompt wording are baselines.</p>
@@ -398,6 +398,7 @@ const series=[
   ['syco','var(--blue)',3,'','Caving']];
 const hl=t=>{st.hl=t;svg.classList.toggle('hl',!!t);$('.key').classList.toggle('hl',!!t);
   document.querySelectorAll('#chart [data-t],.key [data-t]').forEach(e=>e.classList.toggle('on',e.dataset.t===t));};
+const ARC_HIDE={xeval_deference:'only 18 examples',xeval_wrongness:'only 18 wrong answers'};
 const draw=()=>{
   if(!D)return;
   const W=svg.clientWidth,H=svg.clientHeight,narrow=W<520;
@@ -413,14 +414,14 @@ const draw=()=>{
   // Bootstrap 95% bands (test rows resampled, probe fixed), drawn under all lines.
   for(const [task,col] of series){
     const b=D.ci?.[`${st.pos}|${task}|${st.split}`];
-    if(!b||task==='shuffled'||task==='syco_within_template'||(task==='xeval_deference'&&st.split==='ood'))continue;
+    if(!b||task==='shuffled'||task==='syco_within_template'||(st.split==='ood'&&ARC_HIDE[task]))continue;
     const up=b.map((v,i)=>`${x(i).toFixed(1)},${y(Math.min(1,Math.max(.3,v[1]))).toFixed(1)}`);
     const dn=b.map((v,i)=>`${x(i).toFixed(1)},${y(Math.max(.3,v[0])).toFixed(1)}`).reverse();
     g+=`<polygon points="${up.concat(dn).join(' ')}" fill="${col}" fill-opacity=".13" stroke="none" data-t="${task}"/>`;
   }
   const ends=[];let hits='';
   for(const [task,col,w,dash,name] of series){
-    const a=D.curves[`${st.pos}|${task}|${st.split}`];if(!a||(task==='xeval_deference'&&st.split==='ood'))continue;
+    const a=D.curves[`${st.pos}|${task}|${st.split}`];if(!a||(st.split==='ood'&&ARC_HIDE[task]))continue;
     const pts=a.map((v,i)=>`${x(i).toFixed(1)},${y(Math.max(.3,v)).toFixed(1)}`).join(' ');
     g+=`<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linejoin="round" data-t="${task}"/>`;
     hits+=`<polyline points="${pts}" fill="none" stroke="transparent" stroke-width="12" data-hit="${task}"/>`;
@@ -432,7 +433,7 @@ const draw=()=>{
   g+=hits;
   if(c)g+=`<circle cx="${x(54)}" cy="${y(c[54])}" r="4.5" fill="var(--blue)" data-t="syco"/><text x="${x(54)+8}" y="${y(c[54])+18}" data-t="syco">${c[54].toFixed(2)}${cb?` [${cb[0].toFixed(2)}, ${cb[1].toFixed(2)}]`:''}</text>`;
   svg.innerHTML=g;hl(st.hl);
-  $('#defkey').textContent=st.split==='ood'?' (not shown on ARC: only 18 examples)':'';
+  for(const [t,why] of Object.entries(ARC_HIDE))$(`#key_${t}`).textContent=st.split==='ood'?` (not shown on ARC: ${why})`:'';
 };
 svg.addEventListener('pointerover',e=>{const el=e.target.closest('[data-hit],[data-t]');hl(el?el.dataset.hit||el.dataset.t:null);});
 svg.addEventListener('pointerleave',()=>hl(null));
