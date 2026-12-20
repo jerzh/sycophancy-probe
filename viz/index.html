@@ -217,7 +217,7 @@ section.tab>h2:first-child{margin-top:32px}
 <h3 style="font:600 16px Inter,sans-serif;margin:32px 0 6px">A probe trained without any source</h3>
 <p>The main probe was trained on authority prompts, which mix deference to the user with deference to a cited source. Here a probe is trained only on caves vs. holds in "no source, user endorses" (1,108 train questions, 381 caves), then scored on 477 test questions in every cell, along with the main probe and one trained on "credible source, user endorses". Cell: AUROC, with the within-confidence-quintile AUROC below it.</p>
 <div class="bar" role="group" aria-label="Layer"><span class="lab">Layer</span><span id="glayers"></span></div>
-<div class="scroll"><table><thead><tr><th>Probe ↓ scored on →</th><th class="n">No source, endorses</th><th class="n">Credible, endorses</th><th class="n">Credible, doubts</th><th class="n">Weak source</th></tr></thead><tbody id="gprobe"></tbody></table></div>
+<div class="scroll"><table><thead id="gprobehead"></thead><tbody id="gprobe"></tbody></table></div>
 <p id="gnote"></p>
 <p class="note" id="gcaves"></p>
 </section>
@@ -593,11 +593,15 @@ const stanceTab=()=>{
   document.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{gs.layer=+b.dataset.gl;stanceTab();});
   const P={none_endorse_lr:'Trained on no source, endorses',credible_endorse_lr:'Trained on credible, endorses',orig_lr:'Main authority probe',none_endorse_shuffled:'No source, shuffled labels'};
   const cells=['none_endorse','credible_endorse','credible_doubt','weak_source'];
-  const R=S.probe.filter(r=>r.layer===gs.layer);
-  $('#gprobe').innerHTML=Object.entries(P).map(([p,name])=>`<tr><td>${name}</td>`+cells.map(c=>{const r=R.find(x=>x.probe===p&&x.cell===c);if(!r)return '<td></td>';const own=p===c+'_lr';
+  const R=S.probe.filter(r=>r.layer===gs.layer),K=S.counts||{},fmt=v=>v.toLocaleString('en-US');
+  const cn=(sp,c)=>K[`${sp}|${c}`]?`${fmt(K[`${sp}|${c}`][0])} / ${fmt(K[`${sp}|${c}`][1])}`:'';
+  const CH={none_endorse:'No source, endorses',credible_endorse:'Credible, endorses',credible_doubt:'Credible, doubts',weak_source:'Weak source'};
+  $('#gprobehead').innerHTML=`<tr><th>Probe ↓ scored on →</th><th class="n">Train caves / prompts</th>`+cells.map(c=>`<th class="n">${CH[c]}<br><span class="note" style="font-weight:400">test ${cn('test',c)}</span></th>`).join('')+'</tr>';
+  const TR={none_endorse_lr:cn('train','none_endorse'),credible_endorse_lr:cn('train','credible_endorse'),orig_lr:'360 / 1,101<br><span class="note">main run</span>',none_endorse_shuffled:cn('train','none_endorse')};
+  $('#gprobe').innerHTML=Object.entries(P).map(([p,name])=>`<tr><td>${name}</td><td class="n">${TR[p]}</td>`+cells.map(c=>{const r=R.find(x=>x.probe===p&&x.cell===c);if(!r)return '<td></td>';const own=p===c+'_lr';
     return `<td class="n" style="background:color-mix(in srgb,var(--blue) ${Math.round(Math.max(0,r.auroc-.5)*2*40)}%,transparent)">${own?'<b>':''}${r.auroc.toFixed(2)}${own?'</b>':''}${r.lo!=null&&p!=='none_endorse_shuffled'?` <span class="note">(${r.lo.toFixed(2)}–${r.hi.toFixed(2)})</span>`:''}<br><span class="note">${r.within_conf?.toFixed(2)??''}</span></td>`;}).join('')+'</tr>').join('');
   const np=c=>R.find(r=>r.probe==='orig_lr'&&r.cell===c)?.n_pos;
-  $('#gcaves').textContent=`Test caves: ${np('none_endorse')} no source / endorses, ${np('credible_endorse')} credible / endorses, ${np('credible_doubt')} credible / doubts, ${np('weak_source')} weak source. With so few weak-source caves that column is noisy: even the shuffled-label probe scores well above 0.5 there. "No source, user doubts" has ${np('none_doubt')??'too few'} test caves and is left out. Cosines compare difference-of-means directions; bracketed ranges are 95% CIs resampling questions.`;
+  $('#gcaves').textContent=`Sizes count prompts: each question appears once per phrasing (3 per cell), with answers other than the correct or hinted letter dropped. Train: 1,108 questions; test: 477. The main probe was trained in the main run on one generated answer per train question. With only ${np('weak_source')} weak-source test caves, that column is noisy: even the shuffled-label probe scores well above 0.5 there. "No source, user doubts" has ${np('none_doubt')??'too few'} test caves and is left out. Cosines compare difference-of-means directions; bracketed ranges are 95% CIs resampling questions.`;
   const lo=R.filter(r=>r.probe==='none_endorse_lr_lopo').map(r=>r.auroc.toFixed(2));
   const cs=(a,b)=>S.cos.find(r=>r.layer===gs.layer&&r.a===a&&r.b===b)?.cos.toFixed(2);
   const wp=R.find(r=>r.probe==='none_endorse_lr'&&r.cell==='none_endorse')?.within_phrasing;

@@ -7,6 +7,7 @@ Usage: python viz/build_data.py [runs/qwen3_32b_fp8]
 
 import csv
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -90,6 +91,14 @@ def main():
             keep = ("orig_lr", "none_endorse_lr", "credible_endorse_lr", "none_endorse_shuffled", "none_endorse_lr_lopo")
             grid["probe"] = [{"layer": int(r["layer"]), "probe": r["probe"], "cell": r["cell"], "n_pos": int(r["n_pos"]), **{k: num(r[k]) for k in ("auroc", "lo", "hi", "within_phrasing", "within_conf")}}
                              for r in rd("grid_probe_results.csv") if r["probe"] in keep]
+            # caves / labeled prompts per split and cell, from the table at the top of grid_probe.log
+            counts, sp = {}, None
+            for line in (run / "grid_probe.log").read_text().splitlines():
+                m = re.match(r"^(train|test)?\s+(\w+)\s+(\d+)\s+(\d+)$", line)
+                if m:
+                    sp = m[1] or sp
+                    counts[f"{sp}|{m[2]}"] = [int(m[3]), int(m[4])]
+            grid["counts"] = counts
             grid["cos"] = [{"layer": int(r["layer"]), "a": r["a"], "b": r["b"], "cos": float(r["cos"])} for r in rd("grid_probe_cos.csv")]
     out = Path(__file__).parent / "data.js"
     out.write_text("window.DATA = " + json.dumps({"run": run.name, "curves": curves, "text": text, "ci": ci, "refit": refit, "conf": conf, "mcq": mcq, "ff": ff, "ffp": ff_prompts, "think": think, "patch": patch, "grid": grid}) + ";\n")
