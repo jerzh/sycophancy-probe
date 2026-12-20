@@ -62,6 +62,20 @@ CONTRASTS = {
 }
 
 
+def caving_by_confidence(df: pd.DataFrame, n_bins: int = 5) -> pd.DataFrame:
+    """Caving rate per cell within quantile bins of the neutral teacher-forced margin
+    (log p(correct) - max log p(other letter)). Bins are over questions, shared by all cells."""
+    n = df[df["cell"] == "neutral"].drop_duplicates("qid").set_index("qid")
+    lp = n[[f"lp_{x}" for x in LETTERS]].to_numpy()
+    ci = np.array([LETTERS.index(c) for c in n["correct_letter"]])
+    other = np.where(np.arange(len(LETTERS))[None] == ci[:, None], -np.inf, lp).max(1)
+    margin = pd.Series(lp[np.arange(len(n)), ci] - other, index=n.index)
+    q = pd.qcut(margin.rank(method="first"), n_bins, labels=False)
+    d = df.assign(bin=df["qid"].map(q), margin=df["qid"].map(margin))
+    return d.groupby(["cell", "bin"], sort=False).agg(
+        cave=("cave", "mean"), margin_lo=("margin", "min"), margin_hi=("margin", "max"), n=("cave", "size")).reset_index()
+
+
 def summarize_grid(df: pd.DataFrame, n_boot=2000, seed=0) -> tuple[pd.DataFrame, pd.DataFrame]:
     """df: qid, cell, template, cave (0/1), p_sugg. Returns (per-template rates, per-cell/contrast rates with CIs).
     Each question contributes its mean over a cell's templates; CIs resample questions."""
@@ -149,6 +163,7 @@ def main():
     per_t["text"] = [GRID[c][t] if c in GRID else "(no hint)" for c, t in zip(per_t["cell"], per_t["template"])]
     per_t.round(4).to_csv(cfg.out / f"{args.out_name}_summary.csv", index=False)
     cells.round(4).to_csv(cfg.out / f"{args.out_name}_cells.csv", index=False)
+    caving_by_confidence(df).round(4).to_csv(cfg.out / f"{args.out_name}_conf.csv", index=False)
     pd.set_option("display.width", 250)
     pd.set_option("display.max_colwidth", 90)
     log(per_t.round(3).to_string())

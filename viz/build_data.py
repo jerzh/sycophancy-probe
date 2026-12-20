@@ -77,8 +77,22 @@ def main():
         if (run / "ablate_heads_summary.csv").exists():
             cols = ("cave", "hold", "neutral_acc", "correct_sugg_acc", "defer")
             patch["ablate"] = [{"kind": x["kind"], "k": int(x["k"]), "seed": int(x["seed"]), **{c: round(float(x[c]), 4) for c in cols}} for x in rd("ablate_heads_summary.csv")]
+    # Source x stance grid (syco_probe.hint_grid) and probes on it (syco_probe.grid_probe)
+    grid = {}
+    if (run / "hint_grid_summary.csv").exists():
+        rd = lambda f: list(csv.DictReader((run / f).open()))
+        grid["phrasings"] = [{"cell": r["cell"], "text": r["text"], "cave": float(r["cave"])} for r in rd("hint_grid_summary.csv")]
+        grid["cells"] = {r["cell"]: [float(r[k]) for k in ("cave", "lo", "hi")] for r in rd("hint_grid_cells.csv")}
+        if (run / "hint_grid_conf.csv").exists():
+            grid["conf"] = [{"cell": r["cell"], "bin": int(r["bin"]), "cave": float(r["cave"]), "lo": float(r["margin_lo"]), "hi": float(r["margin_hi"])} for r in rd("hint_grid_conf.csv")]
+        if (run / "grid_probe_results.csv").exists():
+            num = lambda v: round(float(v), 3) if v not in ("", "nan") else None
+            keep = ("orig_lr", "none_endorse_lr", "credible_endorse_lr", "none_endorse_shuffled", "none_endorse_lr_lopo")
+            grid["probe"] = [{"layer": int(r["layer"]), "probe": r["probe"], "cell": r["cell"], "n_pos": int(r["n_pos"]), **{k: num(r[k]) for k in ("auroc", "lo", "hi", "within_phrasing", "within_conf")}}
+                             for r in rd("grid_probe_results.csv") if r["probe"] in keep]
+            grid["cos"] = [{"layer": int(r["layer"]), "a": r["a"], "b": r["b"], "cos": float(r["cos"])} for r in rd("grid_probe_cos.csv")]
     out = Path(__file__).parent / "data.js"
-    out.write_text("window.DATA = " + json.dumps({"run": run.name, "curves": curves, "text": text, "ci": ci, "refit": refit, "conf": conf, "mcq": mcq, "ff": ff, "ffp": ff_prompts, "think": think, "patch": patch}) + ";\n")
+    out.write_text("window.DATA = " + json.dumps({"run": run.name, "curves": curves, "text": text, "ci": ci, "refit": refit, "conf": conf, "mcq": mcq, "ff": ff, "ffp": ff_prompts, "think": think, "patch": patch, "grid": grid}) + ";\n")
     print(f"wrote {out} ({out.stat().st_size // 1024} KB)")
 
 

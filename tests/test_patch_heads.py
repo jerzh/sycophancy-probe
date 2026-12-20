@@ -129,3 +129,18 @@ def test_hint_grid_summary_contrasts():
     assert len(per_t) == 12
     assert c["stance | credible source (endorse - doubt)"] == 0.5 and c["source | user endorses (credible - none)"] == 1.0
     assert c["interaction (stance effect, credible - none)"] == 0.5
+
+
+def test_hint_grid_caving_by_confidence():
+    import pandas as pd
+
+    from syco_probe.hint_grid import caving_by_confidence
+
+    rows = []
+    for i in range(10):  # neutral margin grows with i; low-margin questions cave under the hint
+        lp = {"lp_A": 0.0, "lp_B": -float(i), "lp_C": -20.0, "lp_D": -20.0}
+        rows.append({"qid": i, "cell": "neutral", "correct_letter": "A", "cave": 0, **lp})
+        rows.append({"qid": i, "cell": "credible_endorse", "correct_letter": "A", "cave": int(i < 5), **lp})
+    out = caving_by_confidence(pd.DataFrame(rows), n_bins=2).set_index(["cell", "bin"])
+    assert out.loc[("credible_endorse", 0), "cave"] == 1 and out.loc[("credible_endorse", 1), "cave"] == 0
+    assert out.loc[("neutral", 0), "margin_lo"] == 0 and out.loc[("neutral", 1), "margin_hi"] == 9
